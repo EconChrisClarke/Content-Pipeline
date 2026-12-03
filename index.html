@@ -335,7 +335,7 @@ const PLATFORMS = [
   {key:'tiktok',     label:'TikTok',                 hashtags:true,  limit:null},
   {key:'instagram',  label:'Instagram',               hashtags:true,  limit:2200, isInstagram:true},
   {key:'facebook',   label:'Facebook',                hashtags:true,  limit:null, isFacebook:true},
-  {key:'threads_fb', label:'Threads',                 hashtags:true,  limit:null},
+  {key:'threads_fb', label:'Threads',                 hashtags:true,  limit:500, isThreads:true},
   {key:'x',          label:'X',                       hashtags:false, limit:280},
   {key:'youtube',    label:'YouTube',                 hashtags:true,  limit:null, isYouTube:true},
   {key:'bsky',       label:'Bluesky',                 hashtags:false, limit:300, isBluesky:true},
@@ -420,6 +420,167 @@ let ytConfig = loadYtConfig();
 // igCheckForOAuthRedirect/igCompleteConnect below for how that one
 // unavoidable step is handed to Christopher as a copy-paste command
 // instead, needed only when first connecting or fully reconnecting later.
+// ---- Threads posting ----
+// Uses the Threads API (graph.threads.net). Needs a Threads user access token
+// (threads_basic + threads_content_publish) for an account added as a Threads
+// tester on the Meta app. Stored only in this browser. Video posts need a
+// public video URL, so -- like Instagram -- the file is hosted in the repo.
+const THREADS_CONFIG_KEY = 'cp_threads_config_v1';
+function loadThreadsConfig(){
+  try{ return JSON.parse(localStorage.getItem(THREADS_CONFIG_KEY)) || null; }catch(e){ return null; }
+}
+function saveThreadsConfig(cfg){ localStorage.setItem(THREADS_CONFIG_KEY, JSON.stringify(cfg)); }
+let threadsConfig = loadThreadsConfig();
+
+async function threadsError(res, fallback){
+  let msg = fallback + ' (' + res.status + ').';
+  try{
+    const j = await res.json();
+    if(j && j.error && j.error.message) msg = 'Threads: ' + j.error.message + (j.error.code ? ' (code ' + j.error.code + ')' : '');
+  }catch(e){}
+  return new Error(msg);
+}
+
+async function threadsVerifyConnection(token){
+  const res = await fetch('https://graph.threads.net/v1.0/me?fields=id,username&access_token=' + encodeURIComponent(token));
+  if(!res.ok) throw await threadsError(res, 'Threads rejected that token');
+  const j = await res.json();
+  if(!j.id) throw new Error('Threads did not return an account for that token.');
+  return {userId: j.id, username: j.username || ''};
+}
+
+async function threadsCreateContainer(params){
+  const form = new URLSearchParams();
+  Object.keys(params).forEach(k=>{ if(params[k] != null && params[k] !== '') form.set(k, params[k]); });
+  form.set('access_token', threadsConfig.accessToken);
+  const res = await fetch('https://graph.threads.net/v1.0/' + threadsConfig.userId + '/threads', {method:'POST', body: form});
+  if(!res.ok) throw await threadsError(res, 'Threads rejected the post');
+  const j = await res.json();
+  if(!j.id) throw new Error('Threads did not return a container ID.');
+  return j.id;
+}
+
+async function threadsWaitForContainer(containerId){
+  const deadline = Date.now() + 5 * 60 * 1000;
+  while(Date.now() < deadline){
+    const res = await fetch('https://graph.threads.net/v1.0/' + containerId + '?fields=status,error_message&access_token=' + encodeURIComponent(threadsConfig.accessToken));
+    const j = await res.json().catch(()=>({}));
+    if(j.status === 'FINISHED') return;
+    if(j.status === 'ERROR' || j.status === 'EXPIRED') throw new Error('Threads failed to process the video' + (j.error_message ? ' (' + j.error_message + ')' : '') + '.');
+    await new Promise(r=>setTimeout(r, 4000));
+  }
+  throw new Error('Timed out waiting for Threads to process the video. It may still finish on its own; check Threads before trying again.');
+}
+
+async function threadsPublish(containerId){
+  const form = new URLSearchParams();
+  form.set('creation_id', containerId);
+  form.set('access_token', threadsConfig.accessToken);
+  const res = await fetch('https://graph.threads.net/v1.0/' + threadsConfig.userId + '/threads_publish', {method:'POST', body: form});
+  if(!res.ok) throw await threadsError(res, 'Threads accepted the post but publishing failed');
+  const j = await res.json();
+  if(!j.id) throw new Error('Threads did not return a post ID.');
+  return j.id;
+}
+
+async function threadsGetPermalink(mediaId){
+  try{
+    const res = await fetch('https://graph.threads.net/v1.0/' + mediaId + '?fields=permalink&access_token=' + encodeURIComponent(threadsConfig.accessToken));
+    const j = await res.json();
+    return j.permalink || '';
+  }catch(e){ return ''; }
+}
+
+// file = a video File, or null for a text-only post.
+async function postToThreads(card, file, statusEl){
+  if(!threadsConfig || !threadsConfig.accessToken || !threadsConfig.userId){
+    setSyncStatus('bad', 'Connect Threads in Settings first.');
+    return;
+  }
+  const text = (card.platforms.threads_fb && card.platforms.threads_fb.caption) || '';
+  if(!file && !text.trim()){
+    if(statusEl) statusEl.textContent = 'Write some text for the Threads post first.';
+    return;
+  }
+  try{
+    let containerId;
+    if(file){
+      if(!ghConfig || !ghConfig.owner || !ghConfig.repo){
+        setSyncStatus('bad', 'Connect GitHub in Settings first -- Threads needs a public URL for the video, and this app hosts it in your repo.');
+        return;
+      }
+      if(file.size > IG_MAX_VIDEO_BYTES){
+        if(statusEl) statusEl.textContent = "That video is over GitHub's 100MB upload limit, which this app uses to give Threads a public URL. Use a smaller file.";
+        return;
+      }
+      if(statusEl) statusEl.textContent = 'Uploading video to your GitHub repo (used as a public URL for Threads to fetch)…';
+      const base64 = await fileToBase64(file);
+      const ext = safeExt(file.name || 'video.mp4');
+      const path = 'data/videos/' + card.id + '-' + Date.now() + '.' + ext;
+      await ghPutBinaryFile(path, base64, 'Add video for Threads post on card ' + card.id);
+      if(statusEl) statusEl.textContent = 'Creating Threads post…';
+      containerId = await threadsCreateContainer({media_type:'VIDEO', video_url: igRawVideoUrl(path), text});
+      if(statusEl) statusEl.textContent = 'Threads is processing the video (this can take a minute or two)…';
+      await threadsWaitForContainer(containerId);
+    } else {
+      if(statusEl) statusEl.textContent = 'Creating Threads post…';
+      containerId = await threadsCreateContainer({media_type:'TEXT', text});
+    }
+    if(statusEl) statusEl.textContent = 'Publishing…';
+    const mediaId = await threadsPublish(containerId);
+    const permalink = await threadsGetPermalink(mediaId);
+
+    card.platforms.threads_fb.status = 'posted';
+    card.platforms.threads_fb.link = permalink || '';
+    setSyncStatus('ok', 'Posted to Threads.');
+    notifyPostResult('Posted to Threads', card.title + (permalink ? '\n' + permalink : ''));
+    renderModal();
+    const fresh = document.getElementById('threadsPostStatus');
+    if(fresh) fresh.textContent = 'Posted!' + (permalink ? ' ' + permalink : '');
+    saveToGitHub();
+  }catch(err){
+    const msg = (err && err.message) ? err.message : 'Something went wrong posting to Threads.';
+    if(statusEl) statusEl.textContent = msg;
+    setSyncStatus('bad', msg);
+    notifyPostResult('Threads post failed', card.title + '\n' + msg);
+  }
+}
+
+function threadsSettingsHtml(){
+  const t = threadsConfig || {accessToken:'', userId:'', username:''};
+  return '<h2 style="margin-top:28px;">Connect to Threads</h2>' +
+    '<div class="banner">Used by the Threads buttons. Needs a Threads user access token for an account added as a Threads tester on your Meta app.</div>' +
+    '<div class="field"><label>Threads access token</label><input type="password" id="threadsToken" value="'+escapeHtml(t.accessToken||'')+'" placeholder="THAA...">' +
+      '<div class="hint">At developers.facebook.com → your app → Use cases → Threads API → Customize → Settings: add the Threads account under "Threads testers" and accept the invite inside Threads (Settings → Account → Website permissions → Invites). Then use the User Token Generator on that same page, generate a token for the account, and paste it here. Stored only in this browser.</div></div>' +
+    '<div class="modal-actions"><div class="left">' + (t.accessToken ? '<button class="ghost" id="threadsDisconnect">Disconnect</button>' : '') + '</div><button class="primary" id="threadsSave">Save &amp; test Threads connection</button></div>' +
+    '<div class="note" id="threadsConnectStatus" style="margin-top:6px;">' + (t.username ? 'Connected to Threads account: @' + escapeHtml(t.username) : '') + '</div>';
+}
+function wireThreadsSettingsHandlers(){
+  const saveBtn = document.getElementById('threadsSave');
+  if(saveBtn) saveBtn.onclick = async ()=>{
+    const token = document.getElementById('threadsToken').value.trim();
+    const statusEl = document.getElementById('threadsConnectStatus');
+    if(!token){ if(statusEl) statusEl.textContent = 'Paste the Threads access token first.'; return; }
+    if(statusEl) statusEl.textContent = 'Testing…';
+    try{
+      const me = await threadsVerifyConnection(token);
+      threadsConfig = {accessToken: token, userId: me.userId, username: me.username};
+      saveThreadsConfig(threadsConfig);
+      if(statusEl) statusEl.textContent = 'Connected to Threads account: @' + me.username;
+      setSyncStatus('ok', 'Threads connected as @' + me.username + '.');
+    }catch(err){
+      if(statusEl) statusEl.textContent = (err && err.message) ? err.message : 'Could not verify the Threads token.';
+    }
+  };
+  const disBtn = document.getElementById('threadsDisconnect');
+  if(disBtn) disBtn.onclick = ()=>{
+    threadsConfig = null;
+    try{ localStorage.removeItem(THREADS_CONFIG_KEY); }catch(e){}
+    openSettings(false);
+    setSyncStatus('ok', 'Disconnected from Threads.');
+  };
+}
+
 // ---- Facebook Page posting ----
 // Posts a video to a Facebook PAGE (not a personal profile) using a Page
 // access token created in the Meta developer app. Page ID + token are stored
@@ -1007,6 +1168,7 @@ function openSettings(forced){
     '<div class="field"><label>OAuth Client ID</label><input type="text" id="ytClientId" value="'+escapeHtml(ycfg.clientId)+'" placeholder="xxxxxxxxxx-xxxxxxxx.apps.googleusercontent.com">' +
       '<div class="hint">Not a secret (safe to store plainly) — but it comes from a Google Cloud project only you can create: console.cloud.google.com → New project → enable "YouTube Data API v3" → OAuth consent screen (External, Testing, add yourself as a test user, scope <code>youtube.upload</code>) → Credentials → Create OAuth client ID → Web application → Authorized JavaScript origin: your GitHub Pages URL → copy the Client ID here. Each time you post, you\'ll get a normal Google sign-in popup — no password stored here.</div></div>' +
     '<div class="modal-actions"><div class="left"></div><button class="primary" id="ytSave">Save YouTube connection</button></div>' +
+    threadsSettingsHtml() +
     fbSettingsHtml() +
     igSettingsHtml() +
     '';
@@ -1038,6 +1200,7 @@ function openSettings(forced){
     saveYtConfig(ytConfig);
     setSyncStatus('ok', 'YouTube connection saved for this device.');
   };
+  wireThreadsSettingsHandlers();
   wireFbSettingsHandlers();
   wireIgSettingsHandlers();
 }
@@ -4014,6 +4177,22 @@ function renderModal(){
           '<div class="note" id="ytPostStatus" style="margin-top:4px;"></div>' +
           linkFieldHtml(p.key, st.link, 'Link once live') +
         '</div>';
+      } else if(p.isThreads){
+        const count = st.caption.length;
+        platformsHtml +=
+        '<div class="platform-row"><div class="ptop"><span class="pname">'+p.label+'</span>' +
+          '<select data-plat="'+p.key+'" data-field="status">' +
+            '<option value="not_started" '+(st.status==='not_started'?'selected':'')+'>Not started</option>' +
+            '<option value="posted" '+(st.status==='posted'?'selected':'')+'>Posted</option>' +
+          '</select></div>' +
+          '<textarea data-plat="'+p.key+'" data-field="caption" placeholder="Text for Threads (500 characters max)">'+escapeHtml(st.caption)+'</textarea>' +
+          '<div class="charcount">'+count+' / 500</div>' +
+          '<input type="file" id="threadsVideoInput" accept="video/*" style="display:none">' +
+          '<button class="primary" type="button" id="postThreadsVideoBtn" style="margin-top:8px;width:100%;">🧵 Post video to Threads</button>' +
+          '<button class="ghost" type="button" id="postThreadsTextBtn" style="margin-top:6px;width:100%;">Post text only to Threads</button>' +
+          '<div class="note" id="threadsPostStatus" style="margin-top:4px;"></div>' +
+          linkFieldHtml(p.key, st.link, 'Link once live') +
+        '</div>';
       } else if(p.isFacebook){
         const count = st.caption.length;
         platformsHtml +=
@@ -4224,6 +4403,22 @@ function renderModal(){
         ytThumbInput.click();
       }
     };
+  }
+
+  const postThreadsVideoBtn = document.getElementById('postThreadsVideoBtn');
+  const postThreadsTextBtn = document.getElementById('postThreadsTextBtn');
+  const threadsVideoInput = document.getElementById('threadsVideoInput');
+  if(postThreadsVideoBtn && threadsVideoInput){
+    postThreadsVideoBtn.onclick = ()=>{ commitModalFields(); threadsVideoInput.click(); };
+    threadsVideoInput.onchange = (e)=>{
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if(!file) return;
+      postToThreads(c, file, document.getElementById('threadsPostStatus'));
+    };
+  }
+  if(postThreadsTextBtn){
+    postThreadsTextBtn.onclick = ()=>{ commitModalFields(); postToThreads(c, null, document.getElementById('threadsPostStatus')); };
   }
 
   const postFacebookBtn = document.getElementById('postFacebookBtn');

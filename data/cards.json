@@ -7,7 +7,7 @@
       "tags": [],
       "stage": "capture",
       "dead": false,
-      "script": "Thrift shopping is the highest it's been on record. Is this a recession indicator?\n\n![](data/images/ch9ldbva-1796280148712-smh3.png)\n\nRecently, the Huffington Post asked me about it.\n\n![](data/images/ch9ldbva-1796280204068-6boz.jpg)\n\nThe bad news is that our wages aren't going as far as the\n\n![](data/images/ch9ldbva-1796280235193-ajsy.jpg)",
+      "script": "Thrift shopping is the highest it's been on record. Is this a recession indicator?\n\n![](data/images/ch9ldbva-1796280148712-smh3.png)\n\nRecently, the Huffington Post asked me about it.\n\n![](data/images/ch9ldbva-1796280204068-6boz.jpg)\n\nThe bad news is that our wages aren't going as far as they did last Christmas. Inflation (in orange) is outpacing wage growth (in blue).\n\n![](data/images/ch9ldbva-1796280235193-ajsy.jpg)\n\n![](data/images/ch9ldbva-1796280291870-7ygt.jpg)",
       "sources": [],
       "images": [
         {
@@ -18,6 +18,9 @@
         },
         {
           "path": "data/images/ch9ldbva-1796280235193-ajsy.jpg"
+        },
+        {
+          "path": "data/images/ch9ldbva-1796280291870-7ygt.jpg"
         }
       ],
       "coverImage": null,

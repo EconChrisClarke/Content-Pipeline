@@ -1,15 +1,37 @@
 {
   "cards": [
     {
-      "id": "cnsnfgag",
-      "title": "Credit card delinquency rates NYFed Measure is misleading",
-      "subtitle": "",
+      "id": "ch9ldbva",
+      "title": "Christmas Gift Recession Indicator?",
+      "subtitle": "What second hand stores can tell us.",
       "tags": [],
       "stage": "capture",
       "dead": false,
-      "script": "The NYFED has a graph showing credit card delinquency rates have returned to levels not seen since the Great Recession.\n\nHowever, this is most likely just a change in reporting practices.\n\nhttps://www.pnc.com/content/dam/pnc-com/pdf/aboutpnc/EconomicReports/EconomicUpdates/2026/PNC_Economics_Research_Delinquencies_04_June_2026.pdf\n\nhttps://libertystreeteconomics.newyorkfed.org/2026/08/how-distressed-are-consumers-reconciling-diverging-credit-card-delinquency-measures/\n\nhttps://www.wsj.com/personal-finance/behind-high-credit-card-delinquencies-stale-charged-off-loans-ebce480b?st=hvAMqV",
+      "script": "Thrift shopping is the highest it's been on record. Is this a recession indicator?\n\n![](data/images/ch9ldbva-1796280148712-smh3.png)\n\nRecently, the Huffington Post asked me about it.\n\n![](data/images/ch9ldbva-1796280204068-6boz.jpg)\n\nThe bad news is that our wages aren't going as far as they did last Christmas. Inflation (in orange) is outpacing wage growth (in blue).\n\n![](data/images/ch9ldbva-1796280235193-ajsy.jpg)\n\nThe current inflation rate is about 4% - that's double what it should be. \"We've had some very specific policy choices that have harmed the affordability of Christmas.\" That is, higher energy prices and tariffs.\n\n![](data/images/ch9ldbva-1796280291870-7ygt.jpg)\n\nBut does this mean we'll see a recession? When our wages don't go as far, consumers respond to that pain by pulling back. That will lead to more second hand toys under the Christmas tree.\n\nBut I'm not seeing a recession on the horizon.\n\n![](data/images/ch9ldbva-1796280385118-x389.jpg)\n\nThe unemployment is holding steady for over two years, now.\n\n![](data/images/ch9ldbva-1796280605988-0krx.jpg)\n\nAnd layoffs have been historically low - and have actually taken a dip, as of late.\n\n![Monthly layoffs.](data/images/ch9ldbva-1796280666560-nrwu.jpg)\n\nBut there may be something else going on with this graph. I downloaded the data from the Census. Notice how second hand shopping is slowly rising over time. Maybe the graph is more about a change in culture around upcycling, vintage nostalgia, boutique consignment.\n\nWhat do you think?",
       "sources": [],
-      "images": [],
+      "images": [
+        {
+          "path": "data/images/ch9ldbva-1796280148712-smh3.png"
+        },
+        {
+          "path": "data/images/ch9ldbva-1796280204068-6boz.jpg"
+        },
+        {
+          "path": "data/images/ch9ldbva-1796280235193-ajsy.jpg"
+        },
+        {
+          "path": "data/images/ch9ldbva-1796280291870-7ygt.jpg"
+        },
+        {
+          "path": "data/images/ch9ldbva-1796280385118-x389.jpg"
+        },
+        {
+          "path": "data/images/ch9ldbva-1796280605988-0krx.jpg"
+        },
+        {
+          "path": "data/images/ch9ldbva-1796280666560-nrwu.jpg"
+        }
+      ],
       "coverImage": null,
       "baseCaption": "",
       "platforms": {
@@ -58,19 +80,15 @@
       "createdAt": "2026-12-03"
     },
     {
-      "id": "cusmpnbm",
-      "title": "BAAJA Bonanza",
+      "id": "cslgbhme",
+      "title": "testgarbagewordlength",
       "subtitle": "",
       "tags": [],
       "stage": "capture",
       "dead": false,
-      "script": "A new bipartisan bill is quite controversial.\n\nHistorically, the environment needed to stop bad things. Don't pollute rivers, don't dump toxic barrels underground near schools, stop putting lead in your gasoline.\n\nToday's climate needs require the opposite - we need to build. We need more electric vehicles, electric stoves, electric heating inverters, solar panels, wind, nuclear.\n\nBut there is a problem. The very environmental laws in place to prevent bad actions are now preventing green investment.\n\nIn fact, 64% of solar projects are litigated. That's more than pipelines! These delays and lawyer fees lead to higher costs. Some projects no longer pencil out. 32% of solar and wind get cancelled, where only 22% of fossil fuel projects get cancelled.\n\n![](data/images/cusmpnbm-1796140187318-kk93.jpg)\n\nhigher electricity bills, more expensive fuel, and worse pollution. \n\nOur infrastructure is old and crumbling.",
+      "script": "According to EPA estimates from the 1990s, a small landfill handling 100 tons of garbage a day could cost about $144 per ton.\n\n\nBut increase that to 1,500 tons a day, and the estimated cost dropped to just $36.\n\n\n75% less!\n\n\nWhy?\n\n\nOh hi - I’m Chris Clarke - an economist.\n\n\nThese environmentally robust systems aren’t cheap.\n\n\nThey start to become one of the biggest costs.\n\n\nWhether you got a little pit outside of town or a 500-acre mountain - you’re still required to install the drainage pipes, monitoring systems, liners, and methane capture.\n\n\nTo cover the costs - you gotta use them - a lot!\n\n\nIt’s like buying an industrial scale bread mixer and only making one muffin. Mmm - oh, but pretend this is garbage.\n\nThere was just one catch to this increased scale.\nTo make it work, mega-landfills needed garbage from entire regions.\nWhich meant trash now had to travel much farther.",
       "sources": [],
-      "images": [
-        {
-          "path": "data/images/cusmpnbm-1796140187318-kk93.jpg"
-        }
-      ],
+      "images": [],
       "coverImage": null,
       "baseCaption": "",
       "platforms": {
@@ -116,7 +134,7 @@
           "link": ""
         }
       },
-      "createdAt": "2026-12-01"
+      "createdAt": "2026-11-30"
     },
     {
       "id": "chyxx44d",
@@ -222,7 +240,7 @@
       "tags": [],
       "stage": "scripted",
       "dead": false,
-      "script": "![](data/images/c5eg7wl9-1795194331041-5k5o.jpg)\n\n![](data/images/c5eg7wl9-1795194333365-w6j3.jpg)\n\n![](data/images/c5eg7wl9-1795194335386-ahig.jpg)\n\n![](data/images/c5eg7wl9-1795194501968-24bz.jpg)\n\n![](data/images/c5eg7wl9-1795194339399-9zy7.jpg)\n\n![](data/images/c5eg7wl9-1795194341467-g0tl.jpg)\n\n![](data/images/c5eg7wl9-1795194343712-vsd9.jpg)\n\n![](data/images/c5eg7wl9-1795194345644-4lvg.jpg)",
+      "script": "testing testing\n\n![](data/images/c5eg7wl9-1795194331041-5k5o.jpg)\n\n![](data/images/c5eg7wl9-1795194333365-w6j3.jpg)\n\n![](data/images/c5eg7wl9-1795194335386-ahig.jpg)\n\n![](data/images/c5eg7wl9-1795194501968-24bz.jpg)\n\n![](data/images/c5eg7wl9-1795194339399-9zy7.jpg)\n\n![](data/images/c5eg7wl9-1795194341467-g0tl.jpg)\n\n![](data/images/c5eg7wl9-1795194343712-vsd9.jpg)\n\n![](data/images/c5eg7wl9-1795194345644-4lvg.jpg)",
       "sources": [],
       "images": [
         {
@@ -710,12 +728,9 @@
       ],
       "stage": "capture",
       "dead": false,
-      "script": "Is it true that Mao was evil, or is that Western Cold War propaganda?\n\nFrench soccer player Kylian Mbappé recently referred to Mao as a \"dictator\", resulting in a social media outrage from China and his subsequent apology.\n\nSince then many folks have come out defending Mao Zedong. Many saying \"He must not be smeared or insulted.\"\n\n![[https://x.com/xmn110310726765/status/2114973742384263661](https://x.com/xmn110310726765/status/2114973742384263661)](data/images/cub1i72g-1793298282690-96d0.png)\n\nThe heterodox economist Jostein Hauge [defending ](https://x.com/haugejostein/status/2115221579260916141)Mao's legacy and accomplishments. The large account, China Pulse [screaming ](https://x.com/Eng_china5/status/2115128558469222445)\"An Apology Doesn't Erase The Insult!\"\n\nEver year I teach a Global Comparative Economics course. Economic systems hold a weird place in our sociology. It is part of many people's identity. I'm a capitalist. I'm a socialist. I'm a Marxist-Leninist-Trotskyist. This project is more political, and often more nationalistic than other economic pursuits, such as a simple supply and demand model.\n\nAs such I always try to show a simple failures/successes of any system. For example, the United States failures include the brutal conquest of native Americans and centuries of African slavery and racial discrimination. Its accomplishments are ever increasing freedoms from speech, religion, and democracy as well as the largest and most prosperous middle class in human history. (Yes, this statement holds true despite our current troubles from housing, tariffs, and foreign energy wars).\n\nHow should we assess Mao?\n\nThe failures are noteworthy.\n\n# 1. The Great Leap Forward\n\nUnlike Russia's push to centralize power, Mao emphasized rural industrialization. Unfortunately, this included inefficient methods, like backyard furnaces, which yielded very low-quality pig iron.\n\n![](data/images/cub1i72g-1793309592881-1pxq.jpg)\n\n![](data/images/cub1i72g-1793309594596-kqmi.jpg)\n\nIn 1958 due to rosey predictions, the government forecasted a magniticent bumper crop. Confidence in their predictions, they\n\nGrain production collapsed over 25% between 1958-1961.\n\n![From Table 1 of [Li & Yang (2005)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=772079)](data/images/cub1i72g-1793334738378-kleg.png){md}\n\nBut this fall in grain production isn't enough to explain the size of the famine, alone. Historically higher productive regions saw more deaths, because they had higher inflexible quotas. It was the dictatorship of Mao that blinded him to the reality and prevented the bureaucrats from fixing it.\n\nAn estimated 40M people passed away due to these government failures. The largest man-made tragedy of the 20th century, and perhaps the world.\n\n![](data/images/cub1i72g-1793309897619-zoqx.png)\n\nAnd it wasn't simply because China had a large population. If we look at per capita deaths from famine, The late 1950's tower in world history.\n\n![](data/images/cub1i72g-1793309895809-dxrb.png)\n\n# 2. Cultural Revolution\n\n![](data/images/cub1i72g-1793335934420-opw9.png)\n\n![](data/images/cub1i72g-1793335940631-z5ot.jpg)\n\n![](data/images/cub1i72g-1793335942354-tcva.jpg)\n\n# 3. Accomplishments\n\nNow, despite the catastrophic loss of life during The Great Leap Forward, the quality of healthcare improved over Mao's tenure. Life expectancy grew to 62 years in 1976 from a low 44 years in 1950. While some point to global averages growing, China superseded the global trend.\n\n![[Interactive Link](https://econchrisclarke.github.io/MaoLifeExpectancy/life-expectancy-stalls-russia-zimbabwe.html)](data/images/cub1i72g-1793332436981-t706.png)\n\nGiven world patterns, China's life expectancy growth rate exceeded expectations by 5.5 years over the period.\n\n![[Interactive Link](https://econchrisclarke.github.io/MaoLifeExpectancy/china-life-expectancy-vs-trend-1950-76.html)](data/images/cub1i72g-1793332440521-tom8.png)",
+      "script": "Is it true that Mao was evil, or is that Western Cold War propaganda?\n\nFrench soccer player Kylian Mbappé recently referred to Mao as a \"dictator\", resulting in a social media outrage from China and his subsequent apology.\n\nSince then many folks have come out defending Mao Zedong. Many saying \"He must not be smeared or insulted.\"\n\n![[https://x.com/xmn110310726765/status/2114973742384263661](https://x.com/xmn110310726765/status/2114973742384263661)](data/images/cub1i72g-1795667832245-40ba.png)\n\nThe heterodox economist Jostein Hauge [defending ](https://x.com/haugejostein/status/2115221579260916141)Mao's legacy and accomplishments. The large account, China Pulse [screaming ](https://x.com/Eng_china5/status/2115128558469222445)\"An Apology Doesn't Erase The Insult!\"\n\nEver year I teach a Global Comparative Economics course. Economic systems hold a weird place in our sociology. It is part of many people's identity. I'm a capitalist. I'm a socialist. I'm a Marxist-Leninist-Trotskyist. This project is more political, and often more nationalistic than other economic pursuits, such as a simple supply and demand model.\n\nAs such I always try to show a simple failures/successes of any system. For example, the United States failures include the brutal conquest of native Americans and centuries of African slavery and racial discrimination. Its accomplishments are ever increasing freedoms from speech, religion, and democracy as well as the largest and most prosperous middle class in human history. (Yes, this statement holds true despite our current troubles from housing, tariffs, and foreign energy wars).\n\nHow should we assess Mao?\n\nThe failures are noteworthy.\n\n# 1. The Great Leap Forward\n\nUnlike Russia's push to centralize power, Mao emphasized rural industrialization. Unfortunately, this included inefficient methods, like backyard furnaces, which yielded very low-quality pig iron.\n\n![](data/images/cub1i72g-1793309592881-1pxq.jpg)\n\n![](data/images/cub1i72g-1793309594596-kqmi.jpg)\n\nIn 1958 due to rosey predictions, the government forecasted a magniticent bumper crop. Confidence in their predictions, they\n\nGrain production collapsed over 25% between 1958-1961.\n\n![From Table 1 of [Li & Yang (2005)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=772079)](data/images/cub1i72g-1793334738378-kleg.png){md}\n\nBut this fall in grain production isn't enough to explain the size of the famine, alone. Historically higher productive regions saw more deaths, because they had higher inflexible quotas. It was the dictatorship of Mao that blinded him to the reality and prevented the bureaucrats from fixing it.\n\nAn estimated 40M people passed away due to these government failures. The largest man-made tragedy of the 20th century, and perhaps the world.\n\n![](data/images/cub1i72g-1793309897619-zoqx.png)\n\nAnd it wasn't simply because China had a large population. If we look at per capita deaths from famine, The late 1950's tower in world history.\n\n![](data/images/cub1i72g-1793309895809-dxrb.png)\n\n# 2. Cultural Revolution\n\n![](data/images/cub1i72g-1793335934420-opw9.png)\n\n![](data/images/cub1i72g-1793335940631-z5ot.jpg)\n\n![](data/images/cub1i72g-1793335942354-tcva.jpg)\n\n# 3. Accomplishments\n\nNow, despite the catastrophic loss of life during The Great Leap Forward, the quality of healthcare improved over Mao's tenure. Life expectancy grew to 62 years in 1976 from a low 44 years in 1950. While some point to global averages growing, China superseded the global trend.\n\n![[Interactive Link](https://econchrisclarke.github.io/MaoLifeExpectancy/life-expectancy-stalls-russia-zimbabwe.html)](data/images/cub1i72g-1793332436981-t706.png)\n\nGiven world patterns, China's life expectancy growth rate exceeded expectations by 5.5 years over the period.\n\n![[Interactive Link](https://econchrisclarke.github.io/MaoLifeExpectancy/china-life-expectancy-vs-trend-1950-76.html)](data/images/cub1i72g-1793332440521-tom8.png)",
       "sources": [],
       "images": [
-        {
-          "path": "data/images/cub1i72g-1793298282690-96d0.png"
-        },
         {
           "path": "data/images/cub1i72g-1793309592881-1pxq.jpg"
         },
@@ -745,6 +760,9 @@
         },
         {
           "path": "data/images/cub1i72g-1793335942354-tcva.jpg"
+        },
+        {
+          "path": "data/images/cub1i72g-1795667832245-40ba.png"
         }
       ],
       "coverImage": null,
@@ -888,7 +906,7 @@
       "tags": [],
       "stage": "capture",
       "dead": false,
-      "script": "https://fred.stlouisfed.org/graph/?g=1ZKVB\n\n![](data/images/cvyzx1se-1792391576537-dp10.jpg)",
+      "script": "https://fred.stlouisfed.org/graph/?g=1ZKVB\n\n![](data/images/cvyzx1se-1792391576537-dp10.jpg)\n\nAccording to EPA estimates from the 1990s, a small landfill handling 100 tons of garbage a day could cost about $144 per ton.But increase that to 1,500 tons a day, and the estimated cost dropped to just $36.That's one-quarter the cost!Because handling 15 times the garbage doesn't require 15 times as many managers, bulldozers, permits, or monitoring systems.Facilities that could afford the expensive environmental protections, operate at a lower cost per ton, and handle far more waste.\nThere was just one catch.To make those economics work, mega-landfills needed garbage from entire regions.Which meant trash now had to travel much, much farther.",
       "sources": [],
       "images": [
         {

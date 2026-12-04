@@ -856,7 +856,10 @@ function b64DecodeUnicode(str){
 }
 
 async function ghGetFile(path){
-  const res = await fetch(ghApiUrl(path) + '?ref=' + encodeURIComponent(ghConfig.branch), {headers: ghHeaders()});
+  // cache:'no-store' — GitHub lets browsers cache this response for up to a
+  // minute, and a stale read here is exactly how one device ends up saving
+  // over another's newer cards.
+  const res = await fetch(ghApiUrl(path) + '?ref=' + encodeURIComponent(ghConfig.branch), {headers: ghHeaders(), cache: 'no-store'});
   if(res.status === 404) return null;
   if(!res.ok) throw {code:'http_'+res.status, message: await res.text()};
   return res.json();
@@ -1016,6 +1019,7 @@ async function loadFromGitHub(){
       const json = JSON.parse(b64DecodeUnicode(file.content));
       state.cards = migrateLegacyStages(Array.isArray(json.cards) ? json.cards : []);
       cardsSha = file.sha;
+      setBaseCards(state.cards);
     } else {
       // no data file yet - this is a brand new repo, start empty and create it on first save
       state.cards = [];
@@ -1057,41 +1061,132 @@ function saveToGitHub(){
   return saveQueued;
 }
 
+// ---- multi-device merge ----
+// Every device keeps a snapshot of each card exactly as GitHub last had it
+// (as far as this device knows): baseCardsById, id -> JSON text. When another
+// device has saved in the meantime, that snapshot tells us, card by card,
+// which side actually changed it:
+//  - changed on this device -> this device's version wins
+//  - not changed here       -> GitHub's version wins (never overwrite it with a stale copy)
+//  - only on GitHub, new since our snapshot -> added elsewhere, kept
+//  - only here, not in our snapshot          -> added here, kept
+//  - in our snapshot but gone from GitHub    -> deleted elsewhere, dropped (unless edited here since)
+//  - in our snapshot but gone from here      -> deleted here, dropped (unless edited elsewhere since)
+// Before this, a "conflict" just re-saved this device's whole board over
+// GitHub's, so an old tab or phone could silently wipe out newer cards.
+let baseCardsById = new Map();
+function setBaseCards(cards){
+  baseCardsById = new Map(cards.map(c=>[c.id, JSON.stringify(c)]));
+}
+function mergeWithRemote(localCards, remoteCards){
+  // Follows GitHub's card order (so devices don't keep re-saving just to
+  // reshuffle), with cards created on this device on top, as new cards are.
+  const localById = new Map(localCards.map(c=>[c.id, c]));
+  const remoteIds = new Set(remoteCards.map(c=>c.id));
+  const changedHere = l=>{ const base = baseCardsById.get(l.id); return base === undefined || JSON.stringify(l) !== base; };
+  const merged = [];
+  localCards.forEach(l=>{
+    if(!remoteIds.has(l.id) && changedHere(l)) merged.push(l);  // new on this device (or edited here after a delete elsewhere)
+  });
+  remoteCards.forEach(r=>{
+    const l = localById.get(r.id);
+    if(!l){
+      const base = baseCardsById.get(r.id);
+      if(base === undefined || base !== JSON.stringify(r)) merged.push(r); // added elsewhere, or deleted here but edited elsewhere since
+      return;                                                               // deleted here, untouched elsewhere
+    }
+    if(changedHere(l)){ merged.push(l); return; }
+    // take GitHub's version, but keep this object so anything holding it stays valid
+    Object.keys(l).forEach(k=>{ delete l[k]; });
+    Object.assign(l, r);
+    merged.push(l);
+  });
+  return merged;
+}
+// Fetch GitHub's cards.json and fold it into state.cards. Returns the merged
+// payload text and whether it differs from what GitHub holds.
+async function pullAndMerge(){
+  const file = await ghGetFile(DATA_PATH);
+  if(!file){ cardsSha = null; return {differsFromRemote: true}; }
+  const json = JSON.parse(b64DecodeUnicode(file.content));
+  const remote = migrateLegacyStages(Array.isArray(json.cards) ? json.cards : []);
+  const remotePayload = JSON.stringify({cards: remote}, null, 2);
+  state.cards = mergeWithRemote(state.cards, remote);
+  cardsSha = file.sha;
+  setBaseCards(remote);
+  const mergedPayload = JSON.stringify({cards: state.cards}, null, 2);
+  saveFallbackCards(state.cards);
+  return {differsFromRemote: mergedPayload !== remotePayload};
+}
+
 // Resolves true if GitHub now holds the current cards, false if the save failed.
 async function saveToGitHubNow(){
-  const payload = JSON.stringify({cards: state.cards}, null, 2);
+  let payload = JSON.stringify({cards: state.cards}, null, 2);
   if(payload === lastSavedPayload){ render(); return true; } // nothing changed since the last save — skip the extra commit
   setSyncStatus('', 'Saving…');
   let ok = false;
   try{
-    const result = await ghPutFile(DATA_PATH, payload, 'Update cards.json', cardsSha);
-    cardsSha = result.content.sha;
+    for(let attempt = 0; ; attempt++){
+      try{
+        const result = await ghPutFile(DATA_PATH, payload, 'Update cards.json', cardsSha);
+        cardsSha = result.content.sha;
+        break;
+      }catch(err){
+        if(err.code !== 'conflict' || attempt >= 3) throw err;
+        // another device saved first — merge its cards with this device's edits, then retry
+        setSyncStatus('', 'Newer version found on GitHub — merging…');
+        await pullAndMerge();
+        payload = JSON.stringify({cards: state.cards}, null, 2);
+      }
+    }
     ok = true;
     setSyncStatus('ok', 'Synced with ' + ghConfig.owner + '/' + ghConfig.repo + ' — open this same page on any device to see the same board.');
   }catch(err){
     if(err.code === 'conflict'){
-      // someone/something else saved first - refetch the latest and retry once
-      setSyncStatus('', 'Newer version found — merging…');
-      try{
-        const file = await ghGetFile(DATA_PATH);
-        cardsSha = file ? file.sha : null;
-        const result = await ghPutFile(DATA_PATH, payload, 'Update cards.json', cardsSha);
-        cardsSha = result.content.sha;
-        ok = true;
-        setSyncStatus('ok', 'Synced with ' + ghConfig.owner + '/' + ghConfig.repo + '.');
-      }catch(err2){
-        setSyncStatus('bad', "Couldn't save after a conflict — your change is kept locally, try again in a moment.");
-      }
+      setSyncStatus('bad', "Couldn't save after a conflict — your change is kept locally, try again in a moment.");
     } else if(err.code === 'auth'){
       setSyncStatus('bad', 'GitHub rejected this token — open Settings and check it. Your change is kept locally.');
     } else {
       setSyncStatus('bad', "Couldn't reach GitHub — your change is kept locally and will sync on your next edit.");
     }
   }
-  if(ok) lastSavedPayload = payload;
+  if(ok){
+    lastSavedPayload = payload;
+    setBaseCards(JSON.parse(payload).cards); // GitHub now holds exactly this
+  }
   render();
   return ok;
 }
+
+// Coming back to the tab (or the app on a phone) pulls anything saved from
+// another device while this one sat in the background, so the board on
+// screen isn't an old copy waiting to be saved over newer work.
+let refreshRunning = false;
+async function refreshFromGitHub(){
+  if(!syncEnabled || !ghConfig || refreshRunning || saveRunning) return;
+  refreshRunning = true;
+  try{
+    const file = await ghGetFile(DATA_PATH);
+    if(!file || file.sha === cardsSha) return;
+    const openBefore = openCardId ? JSON.stringify(getCard() || null) : null;
+    const editingNow = modalEdited;
+    const {differsFromRemote} = await pullAndMerge();
+    render();
+    if(openCardId && !editingNow && JSON.stringify(getCard() || null) !== openBefore){
+      if(getCard()) renderModal(); else closeModal();
+    }
+    if(differsFromRemote) saveToGitHub(); // this device had edits GitHub doesn't — push the merged board
+    else setSyncStatus('ok', 'Synced with ' + ghConfig.owner + '/' + ghConfig.repo + ' — updated with changes from another device.');
+  }catch(e){
+    // offline or GitHub unreachable — the next save's conflict merge still protects everything
+  }finally{
+    refreshRunning = false;
+  }
+}
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'visible') refreshFromGitHub();
+});
+window.addEventListener('focus', ()=>refreshFromGitHub());
 
 // Reconnecting (e.g. re-opening Settings and hitting Connect) must never
 // silently discard cards that only exist locally because an earlier save
@@ -1115,6 +1210,7 @@ async function connectAndMerge(){
     const byId = new Map(remoteCards.map(c=>[c.id, c]));
     localCards.forEach(c=>byId.set(c.id, c)); // local wins on id collision
     state.cards = migrateLegacyStages([...byId.values()]);
+    setBaseCards(migrateLegacyStages(remoteCards));
     syncEnabled = true;
     await saveToGitHub(); // push the merged result so GitHub matches what's on screen
   }catch(err){

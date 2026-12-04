@@ -1,6 +1,124 @@
 {
   "cards": [
     {
+      "id": "cnsnfgag",
+      "title": "Credit card delinquency rates NYFed Measure is misleading",
+      "subtitle": "",
+      "tags": [],
+      "stage": "capture",
+      "dead": false,
+      "script": "The NYFED has a graph showing credit card delinquency rates have returned to levels not seen since the Great Recession.\n\nHowever, this is most likely just a change in reporting practices.\n\nhttps://www.pnc.com/content/dam/pnc-com/pdf/aboutpnc/EconomicReports/EconomicUpdates/2026/PNC_Economics_Research_Delinquencies_04_June_2026.pdf\n\nhttps://libertystreeteconomics.newyorkfed.org/2026/08/how-distressed-are-consumers-reconciling-diverging-credit-card-delinquency-measures/\n\nhttps://www.wsj.com/personal-finance/behind-high-credit-card-delinquencies-stale-charged-off-loans-ebce480b?st=hvAMqV",
+      "sources": [],
+      "images": [],
+      "coverImage": null,
+      "baseCaption": "",
+      "platforms": {
+        "tiktok": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "instagram": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "facebook": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "threads_fb": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "x": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "youtube": {
+          "status": "not_started",
+          "caption": "",
+          "link": "",
+          "title": ""
+        },
+        "bsky": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "substack": {
+          "status": "not_started",
+          "draft": "",
+          "link": ""
+        }
+      },
+      "createdAt": "2026-12-03"
+    },
+    {
+      "id": "cusmpnbm",
+      "title": "BAAJA Bonanza",
+      "subtitle": "",
+      "tags": [],
+      "stage": "capture",
+      "dead": false,
+      "script": "A new bipartisan bill is quite controversial.\n\nHistorically, the environment needed to stop bad things. Don't pollute rivers, don't dump toxic barrels underground near schools, stop putting lead in your gasoline.\n\nToday's climate needs require the opposite - we need to build. We need more electric vehicles, electric stoves, electric heating inverters, solar panels, wind, nuclear.\n\nBut there is a problem. The very environmental laws in place to prevent bad actions are now preventing green investment.\n\nIn fact, 64% of solar projects are litigated. That's more than pipelines! These delays and lawyer fees lead to higher costs. Some projects no longer pencil out. 32% of solar and wind get cancelled, where only 22% of fossil fuel projects get cancelled.\n\n![](data/images/cusmpnbm-1796140187318-kk93.jpg)\n\nhigher electricity bills, more expensive fuel, and worse pollution. \n\nOur infrastructure is old and crumbling.",
+      "sources": [],
+      "images": [
+        {
+          "path": "data/images/cusmpnbm-1796140187318-kk93.jpg"
+        }
+      ],
+      "coverImage": null,
+      "baseCaption": "",
+      "platforms": {
+        "tiktok": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "instagram": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "facebook": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "threads_fb": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "x": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "youtube": {
+          "status": "not_started",
+          "caption": "",
+          "link": "",
+          "title": ""
+        },
+        "bsky": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "substack": {
+          "status": "not_started",
+          "draft": "",
+          "link": ""
+        }
+      },
+      "createdAt": "2026-12-01"
+    },
+    {
       "id": "ch9ldbva",
       "title": "Christmas Gift Recession Indicator?",
       "subtitle": "What second hand stores can tell us.",

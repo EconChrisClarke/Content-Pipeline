@@ -7,11 +7,14 @@
       "tags": [],
       "stage": "capture",
       "dead": false,
-      "script": "Nissan cancelled the cheapest car in America - the Versa 2025 model was just $17k.\n\nWhere Did All The Affordable Cars Go?\n\nIn fact, this year was the first year you can't find a single car for under $20k. And now there are only two.\n\nHow can America afford this? We're a car nation! What's happening?\n\nThe NYTimes article claims America used to find inexpensive \"econoboxes\" with the large and vibrant middle class.\n\n\"That era is over.\"\n\nTake the Ford Falcon. It cost $1900 in 1960 - or about 4 months from the median family pay, which was $5,620 at the time.\n\nCan we not get this today?\n\nI did the math. I used [CarWeek ](https://www.carweek.com/research/toyota/corolla)data to find the MSRP for the Toyota Corolla for every year. Then divided it by the Median Family Income. The finding is quite shocking. \n\n\n\n![[Interactive Version](https://econchrisclarke.github.io/Graph-Repository/falcon-vs-corolla-months-of-income.html)](data/images/ci8h7mzo-1796597410097-3ns5.png)\n\nWhile today's Toyota Corolla MRSP's at $22k dollars, the median family income is $110k in 2025. While it took 4.1 months of median income to buy the Ford Falcon in 1960, today, it costs 2.4 months of income to buy the latest Corolla.\n\nYou can also see this more generally by comparing \n\nOK, OK, but we could be doing better, right? Why not have even cheaper cars?",
+      "script": "Nissan cancelled the cheapest car in America - the Versa 2025 model was just $17k.\n\nWhere Did All The Affordable Cars Go?\n\nIn fact, this year was the first year you can't find a single car for under $20k. And now there are only two.\n\nHow can America afford this? We're a car nation! What's happening?\n\nThe NYTimes article claims America used to find inexpensive \"econoboxes\" with the large and vibrant middle class.\n\n\"That era is over.\"\n\nTake the Ford Falcon. It cost $1900 in 1960 - or about 4 months from the median family pay, which was $5,620 at the time.\n\nCan we not get this today?\n\nI did the math. I used [CarWeek ](https://www.carweek.com/research/toyota/corolla)data to find the MSRP for the Toyota Corolla for every year. Then divided it by the Median Family Income. The finding is quite shocking. \n\n\n\n![[Interactive Version](https://econchrisclarke.github.io/Graph-Repository/falcon-vs-corolla-months-of-income.html)](data/images/ci8h7mzo-1796597410097-3ns5.png)\n\nWhile today's Toyota Corolla MRSP's at $22k dollars, the median family income is $110k in 2025. While it took 4.1 months of median income to buy the Ford Falcon in 1960, today, it costs 2.4 months of income to buy the latest Corolla.\n\nYou can also see this more generally by comparing wages with the CPI for cars.\n\n![](data/images/ci8h7mzo-1796597878391-ctkr.png)\n\nOK, OK, but we could be doing better, right? Why not have even cheaper cars?",
       "sources": [],
       "images": [
         {
           "path": "data/images/ci8h7mzo-1796597410097-3ns5.png"
+        },
+        {
+          "path": "data/images/ci8h7mzo-1796597878391-ctkr.png"
         }
       ],
       "coverImage": null,

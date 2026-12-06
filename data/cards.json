@@ -122,7 +122,10 @@
       "id": "ch9ldbva",
       "title": "Christmas Gift Recession Indicator?",
       "subtitle": "What second hand stores can tell us.",
-      "tags": [],
+      "tags": [
+        "shopping",
+        "c"
+      ],
       "stage": "capture",
       "dead": false,
       "script": "Thrift shopping is the highest it's been on record. Is this a recession indicator?\n\n![](data/images/ch9ldbva-1796280148712-smh3.png)\n\nRecently, the Huffington Post asked me about it.\n\n![](data/images/ch9ldbva-1796280204068-6boz.jpg)\n\nThe bad news is that our wages aren't going as far as they did last Christmas. Inflation (in orange) is outpacing wage growth (in blue).\n\n![](data/images/ch9ldbva-1796280235193-ajsy.jpg)\n\nThe current inflation rate is about 4% - that's double what it should be. \"We've had some very specific policy choices that have harmed the affordability of Christmas.\" That is, higher energy prices and tariffs.\n\n![](data/images/ch9ldbva-1796280291870-7ygt.jpg)\n\nBut does this mean we'll see a recession? When our wages don't go as far, consumers respond to that pain by pulling back. That will lead to more second hand toys under the Christmas tree.\n\nBut I'm not seeing a recession on the horizon.\n\n![](data/images/ch9ldbva-1796280385118-x389.jpg)\n\nThe unemployment is holding steady for over two years, now.\n\n![](data/images/ch9ldbva-1796280605988-0krx.jpg)\n\nAnd layoffs have been historically low - and have actually taken a dip, as of late.\n\n![Monthly layoffs.](data/images/ch9ldbva-1796280666560-nrwu.jpg)\n\nBut there may be something else going on with this graph. I downloaded the data from the Census. Notice how second hand shopping is slowly rising over time. Maybe the graph is more about a change in culture around upcycling, vintage nostalgia, boutique consignment.\n\nWhat do you think?",
@@ -150,7 +153,9 @@
           "path": "data/images/ch9ldbva-1796280666560-nrwu.jpg"
         }
       ],
-      "coverImage": null,
+      "coverImage": {
+        "path": "data/images/ch9ldbva-cover-1796579193919-7byf.jpg"
+      },
       "baseCaption": "",
       "platforms": {
         "tiktok": {

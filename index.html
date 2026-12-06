@@ -2098,11 +2098,32 @@ const SUBSTACK_NEW_POST_URL = 'https://econchrisclarke.substack.com/publish/post
 // (those don't survive being pasted into a different tab/origin). Mirrors
 // populateScriptEditor's block-parsing, but building plain HTML rather than
 // the live editor's DOM (which prefers local blob previews via imgSrc()).
-function scriptToClipboardHtml(card){
+// Each pasted <img> carries explicit width/height attributes set to the
+// image's real pixel size. Without them, Substack's editor sizes the image
+// frame before the picture has loaded, guesses the wrong aspect ratio, and
+// crops ("squishes") the image until you hit "Edit photo", which re-measures
+// it. Measured from the local copy (same-origin or a session blob) when we
+// can, falling back to the raw GitHub URL; an image that can't be measured
+// in time is just pasted without the attributes, same as before.
+function measureImage(src, timeoutMs){
+  return new Promise(resolve=>{
+    const probe = new Image();
+    const timer = setTimeout(()=>resolve(null), timeoutMs || 8000);
+    probe.onload = ()=>{ clearTimeout(timer); resolve(probe.naturalWidth && probe.naturalHeight ? {w: probe.naturalWidth, h: probe.naturalHeight} : null); };
+    probe.onerror = ()=>{ clearTimeout(timer); resolve(null); };
+    probe.src = src;
+  });
+}
+async function imageDimensions(path, rawUrl){
+  return (await measureImage(imgSrc(path))) || (await measureImage(rawUrl));
+}
+
+async function scriptToClipboardHtml(card){
   const container = document.createElement('div');
   const footnoteDefs = [];
   const blocks = (card.script || '').split(/\n{2,}/);
   const sizePct = {sm:'35%', md:'60%', lg:'85%'};
+  const dimJobs = [];
   blocks.forEach(block=>{
     const trimmed = block.trim();
     if(!trimmed) return;
@@ -2115,6 +2136,10 @@ function scriptToClipboardHtml(card){
       const img = document.createElement('img');
       img.src = 'https://raw.githubusercontent.com/'+ghConfig.owner+'/'+ghConfig.repo+'/'+ghConfig.branch+'/'+path;
       img.style.maxWidth = '100%';
+      img.style.height = 'auto';
+      dimJobs.push(imageDimensions(path, img.src).then(d=>{
+        if(d){ img.setAttribute('width', d.w); img.setAttribute('height', d.h); }
+      }));
       wrap.appendChild(img);
       if(caption){
         const capEl = document.createElement('div');
@@ -2163,21 +2188,26 @@ function scriptToClipboardHtml(card){
     });
     container.appendChild(ol);
   }
+  await Promise.all(dimJobs);
   return container;
 }
 
-async function copyRichTextToClipboard(container, label){
+// Accepts either a container element or a promise of one. The ClipboardItem
+// is created right away, inside the button click, with promised contents:
+// Safari refuses a clipboard write that starts after an await (the click no
+// longer counts), and measuring images above takes a moment.
+async function copyRichTextToClipboard(containerOrPromise, label){
   if(!navigator.clipboard || !window.ClipboardItem){
     setSyncStatus('bad', "This browser doesn't support copying formatted content to the clipboard.");
     return;
   }
   try{
-    const html = container.innerHTML;
-    const text = container.innerText || container.textContent || '';
+    const ready = Promise.resolve(containerOrPromise);
+    setSyncStatus('', 'Preparing ' + label.toLowerCase() + '…');
     await navigator.clipboard.write([
       new ClipboardItem({
-        'text/html': new Blob([html], {type:'text/html'}),
-        'text/plain': new Blob([text], {type:'text/plain'})
+        'text/html': ready.then(c=>new Blob([c.innerHTML], {type:'text/html'})),
+        'text/plain': ready.then(c=>new Blob([c.innerText || c.textContent || ''], {type:'text/plain'}))
       })
     ]);
     setSyncStatus('ok', label + ' copied — paste it into Substack.');
@@ -2196,8 +2226,7 @@ async function copyPlainTextToClipboard(text, label){
 }
 
 function copySubstackScript(card){
-  const container = scriptToClipboardHtml(card);
-  copyRichTextToClipboard(container, 'Script');
+  copyRichTextToClipboard(scriptToClipboardHtml(card), 'Script');
 }
 
 function trimToLimit(text, limit){

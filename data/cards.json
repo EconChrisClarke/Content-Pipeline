@@ -7,9 +7,22 @@
       "tags": [],
       "stage": "capture",
       "dead": false,
-      "script": "",
+      "script": "![](data/images/cc7y645o-1797092695023-rwoj.jpg)\n\n![](data/images/cc7y645o-1797092696661-l1lt.jpg)\n\n![](data/images/cc7y645o-1797092698322-izai.jpg)\n\n![](data/images/cc7y645o-1797092700075-gxb4.jpg)",
       "sources": [],
-      "images": [],
+      "images": [
+        {
+          "path": "data/images/cc7y645o-1797092695023-rwoj.jpg"
+        },
+        {
+          "path": "data/images/cc7y645o-1797092696661-l1lt.jpg"
+        },
+        {
+          "path": "data/images/cc7y645o-1797092698322-izai.jpg"
+        },
+        {
+          "path": "data/images/cc7y645o-1797092700075-gxb4.jpg"
+        }
+      ],
       "coverImage": null,
       "baseCaption": "",
       "platforms": {

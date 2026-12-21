@@ -5,10 +5,17 @@
 //
 // WHAT IT DOES:
 //   Run this while sitting on ANY Substack post-editor page (a brand new
-//   draft, or one you've already started). It asks which Content Pipeline
-//   card to use, then sets the title/subtitle/tags/cover image and builds
-//   the full body — including every inline image, correctly captioned —
-//   directly via Substack's own API. No copy/paste, no missing images.
+//   draft, or one you've already started). It sets the title/subtitle/tags/
+//   cover image and builds the full body — including every inline image,
+//   correctly captioned and sized — directly via Substack's own API.
+//
+//   ONE CLICK: in the Content Pipeline, a card's "Send to Substack" button
+//   marks that card as the one to send (platforms.substack.queuedAt) and
+//   opens a new Substack post. Clicking the bookmarklet there builds that
+//   card straight away: no title prompt, no confirm, no "Done" alert. It
+//   only stops to ask if (a) no card has been sent yet, in which case it
+//   falls back to asking for a title, or (b) the draft you're on already
+//   has a title or body, so it never silently overwrites real work.
 //
 // REQUIREMENTS:
 //   The bookmarklet must set window.__CP_GH_TOKEN to your GitHub token
@@ -118,16 +125,33 @@
   }
   async function uploadImageToSubstack(repoPath) {
     const rawUrl = 'https://raw.githubusercontent.com/' + GITHUB_OWNER + '/' + GITHUB_REPO + '/' + GITHUB_BRANCH + '/' + repoPath;
-    const imgResp = await fetch(rawUrl);
-    if (!imgResp.ok) throw new Error('Could not fetch image from GitHub: ' + repoPath);
-    const blob = await imgResp.blob();
+    let blob = null, lastErr = null;
+    const delays = [0, 1200, 2500];
+    for (let i = 0; i < delays.length && !blob; i++) {
+      if (delays[i]) await new Promise(r => setTimeout(r, delays[i]));
+      try {
+        const imgResp = await fetch(rawUrl + (i ? '?retry=' + i : ''));
+        if (!imgResp.ok) throw new Error('HTTP ' + imgResp.status);
+        blob = await imgResp.blob();
+      } catch (e) { lastErr = e; }
+    }
+    if (!blob) throw new Error('Could not fetch image from GitHub: ' + repoPath + ' (' + (lastErr && lastErr.message) + ')');
+    // Real pixel size, so Substack frames the image at its true aspect
+    // ratio (it used to be hard-coded to 1456x819, which cropped any image
+    // that wasn't 16:9 until you clicked "Edit photo").
+    let width = null, height = null;
+    try {
+      const bmp = await createImageBitmap(blob);
+      width = bmp.width; height = bmp.height;
+      if (bmp.close) bmp.close();
+    } catch (e) { /* fall back to Substack's defaults below */ }
     const dataUri = await blobToDataUri(blob);
     const form = new URLSearchParams();
     form.set('image', dataUri);
     const res = await fetch(API + '/image', { method: 'POST', credentials: 'include', body: form });
     if (!res.ok) throw new Error('Substack image upload failed: ' + res.status);
     const data = await res.json();
-    return data.url;
+    return { url: data.url, width, height, bytes: blob.size };
   }
 
   // ---- markdown -> doc, with captions correctly embedded on the image node
@@ -147,27 +171,38 @@
     // appending them all at the end (sorted by number, matching how the
     // script text itself always keeps them at the very end) is sufficient.
     const footnoteDefs = [];
-    const imageBlocks = blocks.filter(b => {
-      const t = b.trim();
-      return t.startsWith('![') && t.endsWith(')');
-    });
+    // Images may end in a size marker: ![cap](path){sm|md|lg}  (full = no marker)
+    const IMAGE_SIZE_RE = /\{(sm|md|lg)\}$/;
+    const SIZE_RESIZE_WIDTH = { full: 728, sm: Math.round(728 * 0.35), md: Math.round(728 * 0.60), lg: Math.round(728 * 0.85) };
+    function parseImageBlock(trimmed) {
+      let t = trimmed, size = 'full';
+      const m = IMAGE_SIZE_RE.exec(t);
+      if (m) { size = m[1]; t = t.slice(0, -m[0].length); }
+      if (!(t.startsWith('![') && t.endsWith(')'))) return null;
+      const cut = t.lastIndexOf('](');
+      if (cut === -1) return null;
+      return { caption: t.slice(2, cut), path: t.slice(cut + 2, -1), size };
+    }
+    const imageBlocks = blocks.filter(b => parseImageBlock(b.trim()));
     let imgDone = 0;
     for (const block of blocks) {
       const trimmed = block.trim();
       if (!trimmed) continue;
-      if (trimmed.startsWith('![') && trimmed.endsWith(')')) {
-        const cut = trimmed.lastIndexOf('](');
-        if (cut !== -1) {
-          const caption = trimmed.slice(2, cut);
-          const path = trimmed.slice(cut + 2, -1);
-          imgDone++;
-          if (onProgress) onProgress(imgDone, imageBlocks.length);
-          const url = await uploadImageFn(path);
+      const imgInfo = parseImageBlock(trimmed);
+      if (imgInfo) {
+        const { caption, path, size } = imgInfo;
+        imgDone++;
+        if (onProgress) onProgress(imgDone, imageBlocks.length);
+        try {
+          const up = await uploadImageFn(path);
+          const width = up.width || 1456, height = up.height || 819;
+          // Never ask Substack to show an image wider than it really is.
+          const resizeWidth = Math.min(SIZE_RESIZE_WIDTH[size], width);
           const content = [{
             type: 'image2',
             attrs: {
-              src: url, srcNoWatermark: null, fullscreen: false, imageSize: 'normal',
-              height: 819, width: 1456, resizeWidth: 728, bytes: null,
+              src: up.url, srcNoWatermark: null, fullscreen: false, imageSize: 'normal',
+              height: height, width: width, resizeWidth: resizeWidth, bytes: up.bytes || null,
               alt: caption || null, title: null, type: null, href: null,
               belowTheFold: false, topImage: false, internalRedirect: null,
               isProcessing: false, align: null, offset: false
@@ -175,8 +210,10 @@
           }];
           if (caption) content.push({ type: 'caption', content: parseInline(caption) });
           out.push({ type: 'captionedImage', content });
-          continue;
+        } catch (imgErr) {
+          out.push({ type: 'paragraph', content: [{ type: 'text', text: '\u26A0\uFE0F Image failed to upload (' + path + '): ' + imgErr.message + ' \u2014 add it manually.' }] });
         }
+        continue;
       }
       const fnDefMatch = FOOTNOTE_DEF_RE.exec(trimmed);
       if (fnDefMatch) {
@@ -225,40 +262,66 @@
   const data = JSON.parse(b64DecodeUnicode(ghFile.content));
   const cards = data.cards || [];
 
-  const query = prompt('Which card? (type part of the title)');
-  if (query === null) return; // cancelled
-  const q = query.trim().toLowerCase();
-  const matches = cards.filter(c => (c.title || '').toLowerCase().includes(q));
+  // A small status box in the corner, so a one-click run still shows that
+  // something is happening while images upload.
+  const toast = document.createElement('div');
+  toast.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;background:#111827;color:#fff;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:10px 14px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:340px;';
+  const say = (text) => { toast.textContent = text; if (!toast.isConnected) document.body.appendChild(toast); };
 
-  let card;
-  if (matches.length === 0) {
-    alert('No card title matched "' + query + '".');
-    return;
-  } else if (matches.length === 1) {
-    card = matches[0];
-  } else {
-    const list = matches.map((c, i) => (i + 1) + '. ' + c.title).join('\n');
-    const choice = prompt('Multiple matches — enter the number:\n' + list);
-    if (choice === null) return;
-    const n = parseInt(choice, 10);
-    if (!n || !matches[n - 1]) { alert('Not a valid choice.'); return; }
-    card = matches[n - 1];
+  // The card most recently sent with "Send to Substack" in the pipeline.
+  const queued = cards
+    .filter(c => !c.dead && c.platforms && c.platforms.substack && c.platforms.substack.queuedAt)
+    .sort((a, b) => String(b.platforms.substack.queuedAt).localeCompare(String(a.platforms.substack.queuedAt)));
+
+  let card = queued[0] || null;
+  if (!card) {
+    const query = prompt('No card has been sent from the Content Pipeline yet. Which card? (type part of the title)');
+    if (query === null) return; // cancelled
+    const q = query.trim().toLowerCase();
+    const matches = cards.filter(c => (c.title || '').toLowerCase().includes(q));
+    if (matches.length === 0) {
+      alert('No card title matched "' + query + '".');
+      return;
+    } else if (matches.length === 1) {
+      card = matches[0];
+    } else {
+      const list = matches.map((c, i) => (i + 1) + '. ' + c.title).join('\n');
+      const choice = prompt('Multiple matches — enter the number:\n' + list);
+      if (choice === null) return;
+      const n = parseInt(choice, 10);
+      if (!n || !matches[n - 1]) { alert('Not a valid choice.'); return; }
+      card = matches[n - 1];
+    }
   }
 
-  if (!confirm('Build this draft from "' + card.title + '"? This will overwrite the current title, subtitle, cover image, and body on this Substack draft (id ' + draftId + ').')) {
+  // Only ask before overwriting if this draft already has something in it.
+  let draftHasContent = false;
+  try {
+    const dRes = await fetch(API + '/drafts/' + draftId, { credentials: 'include' });
+    if (dRes.ok) {
+      const d = await dRes.json();
+      const body = typeof d.draft_body === 'string' ? d.draft_body : JSON.stringify(d.draft_body || '');
+      draftHasContent = !!(d.draft_title && d.draft_title.trim()) || /"text"\s*:\s*"[^"]*\S|"captionedImage"|"image2"/.test(body);
+    }
+  } catch (e) { draftHasContent = true; } // couldn't check, so be safe and ask
+  if (draftHasContent && !confirm('This draft already has content. Replace it with "' + card.title + '"? (Title, subtitle, cover image and body will be overwritten.)')) {
     return;
   }
+
+  say('Building "' + card.title + '"…');
 
   let coverImageUrl = null;
   if (card.coverImage && card.coverImage.path) {
-    coverImageUrl = await uploadImageToSubstack(card.coverImage.path);
+    coverImageUrl = (await uploadImageToSubstack(card.coverImage.path)).url;
   }
 
     const script = stripUnsupportedMarks(card.script || '');
     const bodyContent = await markdownToDoc(script, uploadImageToSubstack, (done, total) => {
       document.title = 'Uploading images ' + done + '/' + total + '…';
+      say('Uploading images ' + done + ' of ' + total + '…');
     });
     document.title = 'Saving…';
+    say('Saving draft…');
 
     const putBody = {
       draft_title: card.title || 'Untitled',
@@ -279,7 +342,7 @@
       try { await addTagToPost(draftId, t); } catch (e) { /* one bad tag shouldn't sink the rest */ }
     }
 
-    alert('Done! Reloading so you can review it.');
+    say('Done — reloading…');
     location.reload();
   } catch (err) {
     alert('Something went wrong: ' + err.message);

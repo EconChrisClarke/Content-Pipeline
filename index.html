@@ -4260,7 +4260,8 @@ function renderModal(){
             '<button class="small-btn" id="copySubstackScriptBtn">📋 Formatted script</button>' +
             (c.coverImage ? '<button class="small-btn" id="copySubstackCoverBtn">📋 Cover image</button>' : '') +
           '</div>' +
-          '<button class="ghost" id="openSubstackTabBtn" style="margin-top:8px;width:100%;">↗ Open new Substack post</button>' +
+          '<button class="primary" id="openSubstackTabBtn" style="margin-top:8px;width:100%;">↗ Send to Substack</button>' +
+          '<div class="note" style="margin-top:4px;">Opens a new Substack post with this card lined up. Click your Substack bookmarklet once there and it builds the whole draft.' + (st.queuedAt ? ' Last sent ' + escapeHtml(new Date(st.queuedAt).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'})) + '.' : '') + '</div>' +
           (/\[\^\d+\]:/.test(c.script||'') ?
             '<div class="note" style="margin-top:8px;">This script has footnotes. Substack won’t turn a pasted "[^N]" into one of its own real footnotes — use the Notes list at the end of the formatted-script paste as your reference and re-add each one with Substack’s own footnote button.</div>'
             : '') +
@@ -4466,7 +4467,17 @@ function renderModal(){
   const copyCoverBtn = document.getElementById('copySubstackCoverBtn');
   if(copyCoverBtn) copyCoverBtn.onclick = ()=>{ if(c.coverImage) copyImageToClipboard(c.coverImage.path); };
   const openSubstackTabBtn = document.getElementById('openSubstackTabBtn');
-  if(openSubstackTabBtn) openSubstackTabBtn.onclick = ()=> window.open(SUBSTACK_NEW_POST_URL, '_blank');
+  // Marks this card as the one the Substack bookmarklet should build (the
+  // bookmarklet picks the card with the newest platforms.substack.queuedAt),
+  // so building the draft takes one bookmarklet click with no title prompt.
+  // The tab opens first, inside the click, so pop-up blockers allow it.
+  if(openSubstackTabBtn) openSubstackTabBtn.onclick = ()=>{
+    window.open(SUBSTACK_NEW_POST_URL, '_blank');
+    commitModalFields();
+    c.platforms.substack.queuedAt = new Date().toISOString();
+    saveToGitHub();
+    setSyncStatus('ok', '"' + c.title + '" is lined up — click your Substack bookmarklet on the new post.');
+  };
 
   const postBlueskyBtn = document.getElementById('postBlueskyBtn');
   const bskyVideoInput = document.getElementById('bskyVideoInput');

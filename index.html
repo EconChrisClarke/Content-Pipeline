@@ -944,26 +944,36 @@ async function b2GetUploadTicket(){
   return data; // {uploadUrl, uploadAuthToken, downloadUrl, bucketName}
 }
 
-async function b2UploadVideoAsset(file, assetName){
-  const ticket = await b2GetUploadTicket();
-  const res = await fetch(ticket.uploadUrl, {
-    method: 'POST',
-    headers: {
-      'Authorization': ticket.uploadAuthToken,
-      'X-Bz-File-Name': encodeURIComponent(assetName),
-      'Content-Type': file.type || 'b2/x-auto',
-      // Skips hashing the whole video client-side before upload -- Backblaze
-      // accepts this literal string in place of a real SHA1 (their docs call
-      // it discouraged, since a corrupt upload wouldn't be caught
-      // automatically), an acceptable tradeoff here since this is a single
-      // direct HTTPS upload, not a path prone to silent corruption.
-      'X-Bz-Content-Sha1': 'do_not_verify'
-    },
-    body: file
-  });
-  if(!res.ok){ const t = await res.text(); throw {code:'http_'+res.status, message:t}; }
-  await res.json();
-  return {fileUrl: ticket.downloadUrl + '/file/' + ticket.bucketName + '/' + encodeURIComponent(assetName)};
+// Upload progress needs a real byte-level progress event as the video
+// streams out -- fetch() doesn't reliably expose that across browsers, so
+// this step specifically uses XMLHttpRequest (which has always supported
+// xhr.upload.onprogress) instead of fetch, purely to drive the progress bar.
+function b2UploadVideoAsset(file, assetName, onProgress){
+  return b2GetUploadTicket().then(ticket => new Promise((resolve, reject)=>{
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', ticket.uploadUrl, true);
+    xhr.setRequestHeader('Authorization', ticket.uploadAuthToken);
+    xhr.setRequestHeader('X-Bz-File-Name', encodeURIComponent(assetName));
+    xhr.setRequestHeader('Content-Type', file.type || 'b2/x-auto');
+    // Skips hashing the whole video client-side before upload -- Backblaze
+    // accepts this literal string in place of a real SHA1 (their docs call
+    // it discouraged, since a corrupt upload wouldn't be caught
+    // automatically), an acceptable tradeoff here since this is a single
+    // direct HTTPS upload, not a path prone to silent corruption.
+    xhr.setRequestHeader('X-Bz-Content-Sha1', 'do_not_verify');
+    if(xhr.upload && onProgress){
+      xhr.upload.onprogress = (e)=>{ if(e.lengthComputable) onProgress(e.loaded, e.total); };
+    }
+    xhr.onload = ()=>{
+      if(xhr.status >= 200 && xhr.status < 300){
+        resolve({fileUrl: ticket.downloadUrl + '/file/' + ticket.bucketName + '/' + encodeURIComponent(assetName)});
+      } else {
+        reject({code:'http_'+xhr.status, message: xhr.responseText});
+      }
+    };
+    xhr.onerror = ()=> reject(new Error('Network error uploading to Backblaze.'));
+    xhr.send(file);
+  }));
 }
 
 async function ghDeleteFile(path, sha, message){
@@ -2827,9 +2837,17 @@ async function postVideoToInstagram(card, file, statusEl){
   try{
     await igMaybeRefreshToken();
 
-    if(statusEl) statusEl.textContent = 'Uploading video to Backblaze (used as a public URL for Instagram to fetch)…';
+    const progWrap = document.getElementById('igUploadProgressWrap');
+    const progBar = document.getElementById('igUploadProgressBar');
+    if(progWrap) progWrap.style.display = 'block';
+    if(statusEl) statusEl.textContent = 'Uploading video to Backblaze (used as a public URL for Instagram to fetch)… 0%';
     const ext = safeExt(file.name || 'video.mp4');
-    const asset = await b2UploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
+    const asset = await b2UploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext, (loaded, total)=>{
+      const pct = Math.round((loaded/total)*100);
+      if(progBar) progBar.style.width = pct + '%';
+      if(statusEl) statusEl.textContent = 'Uploading video to Backblaze… ' + pct + '% (' + Math.round(loaded/1048576) + ' / ' + Math.round(total/1048576) + ' MB)';
+    });
+    if(progWrap) progWrap.style.display = 'none';
     const videoUrl = asset.fileUrl;
 
     if(statusEl) statusEl.textContent = 'Creating Instagram post…';
@@ -2856,6 +2874,8 @@ async function postVideoToInstagram(card, file, statusEl){
     if(freshIgStatusEl) freshIgStatusEl.textContent = 'Posted! ' + (permalink || card.platforms.instagram.link);
     saveToGitHub();
   }catch(err){
+    const progWrapErr = document.getElementById('igUploadProgressWrap');
+    if(progWrapErr) progWrapErr.style.display = 'none';
     const msg = (err && err.message) ? err.message : 'Something went wrong posting to Instagram.';
     if(statusEl) statusEl.textContent = msg;
     setSyncStatus('bad', msg);
@@ -4459,9 +4479,10 @@ function renderModal(){
           '</select></div>' +
           '<textarea data-plat="'+p.key+'" data-field="caption" placeholder="Caption for Instagram">'+escapeHtml(st.caption)+'</textarea>' +
           '<div class="charcount '+(over?'over':'')+'">'+count+(p.limit ? ' / '+p.limit : '')+'</div>' +
-          '<div class="note">Posts as a Reel. The video is committed into your GitHub repo first (so Instagram has a public URL to fetch it from), then Instagram processes and publishes it — this can take a minute or two.</div>' +
+          '<div class="note">Posts as a Reel. The video is uploaded to Backblaze first (so Instagram has a public URL to fetch it from), then Instagram processes and publishes it — this can take a minute or two.</div>' +
           '<input type="file" id="igVideoInput" accept="video/*" style="display:none">' +
           '<button class="primary" type="button" id="postInstagramBtn" style="margin-top:8px;width:100%;">📷 Post video to Instagram</button>' +
+          '<div class="progress" id="igUploadProgressWrap" style="display:none;margin-top:8px;"><div id="igUploadProgressBar" style="width:0%"></div></div>' +
           '<div class="note" id="igPostStatus" style="margin-top:4px;"></div>' +
           linkFieldHtml(p.key, st.link, 'Link once live') +
         '</div>';

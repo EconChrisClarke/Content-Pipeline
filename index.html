@@ -1317,10 +1317,13 @@ function igSettingsHtml(){
     '<div class="modal-actions"><div class="left"></div><button class="primary" id="igSaveCreds">Save Instagram app credentials</button></div>';
 
   if(pendingIgCode){
+    const igManualMode = pendingIgCode === 'manual';
     html += '<div class="field"><label>Finish connecting</label>' +
-      '<div class="note">Instagram sent back a login code. Run this command once (paste it into a terminal, or a free tool like reqbin.com), then paste the <code>access_token</code> value it prints into the box below.</div>' +
+      (igManualMode
+        ? '<div class="note">Paste an access token you already have (for example, one generated from the Meta developer dashboard\'s "Generate token" tool) into the box below.</div>'
+        : ('<div class="note">Instagram sent back a login code. Run this command once (paste it into a terminal, or a free tool like reqbin.com), then paste the <code>access_token</code> value it prints into the box below.</div>' +
       '<textarea id="igCodeCmd" readonly style="margin-top:6px;min-height:110px;font-family:monospace;font-size:12px;">'+escapeHtml(igBuildCodeExchangeCommand(pendingIgCode))+'</textarea>' +
-      '<button class="small-btn" type="button" id="igCopyCmd" style="margin-top:6px;">📋 Copy command</button>' +
+      '<button class="small-btn" type="button" id="igCopyCmd" style="margin-top:6px;">📋 Copy command</button>')) +
     '</div>' +
     '<div class="field"><label>Paste the access_token here</label><input type="text" id="igShortToken" placeholder="IGQ..."></div>' +
     '<div class="modal-actions"><div class="left"><button class="ghost" id="igCancelPending">Cancel</button></div><button class="primary" id="igFinishConnect">Finish connecting</button></div>' +
@@ -1329,7 +1332,7 @@ function igSettingsHtml(){
     html += '<div class="banner done" style="margin-top:8px;">Connected as @'+escapeHtml(icfg.username)+'. Its token refreshes itself automatically — you shouldn\'t need to reconnect unless you revoke access on Instagram\'s side.</div>' +
       '<div class="modal-actions"><div class="left"><button class="ghost" id="igDisconnect">Disconnect</button></div><button class="primary" id="igReauthorize">Re-authorize</button></div>';
   } else {
-    html += '<div class="modal-actions"><div class="left"></div><button class="primary" id="igAuthorize">Authorize with Instagram</button></div>';
+    html += '<div class="modal-actions"><div class="left"><button class="ghost" id="igPasteTokenInstead">Paste a token instead</button></div><button class="primary" id="igAuthorize">Authorize with Instagram</button></div>';
   }
   return html;
 }
@@ -1352,6 +1355,16 @@ function wireIgSettingsHandlers(){
     igConfig = Object.assign({}, igConfig, {clientId, clientSecret});
     saveIgConfig(igConfig);
     igStartAuthorize();
+  };
+  const pasteTokenBtn = document.getElementById('igPasteTokenInstead');
+  if(pasteTokenBtn) pasteTokenBtn.onclick = ()=>{
+    const clientId = document.getElementById('igClientId').value.trim();
+    const clientSecret = document.getElementById('igClientSecret').value.trim();
+    if(!clientId || !clientSecret){ setSyncStatus('bad', 'Enter and save your Instagram App ID and App Secret first.'); return; }
+    igConfig = Object.assign({}, igConfig, {clientId, clientSecret});
+    saveIgConfig(igConfig);
+    pendingIgCode = 'manual';
+    openSettings(false);
   };
   const disconnectBtn = document.getElementById('igDisconnect');
   if(disconnectBtn) disconnectBtn.onclick = ()=>{

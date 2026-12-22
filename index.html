@@ -748,7 +748,7 @@ function igStartAuthorize(){
   }
   const state = Math.random().toString(36).slice(2);
   sessionStorage.setItem(IG_STATE_KEY, state);
-  const url = 'https://api.instagram.com/oauth/authorize'
+  const url = 'https://www.instagram.com/oauth/authorize'
     + '?client_id=' + encodeURIComponent(igConfig.clientId)
     + '&redirect_uri=' + encodeURIComponent(igRedirectUri())
     + '&scope=' + encodeURIComponent(IG_OAUTH_SCOPE)

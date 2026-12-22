@@ -505,19 +505,19 @@ async function postToThreads(card, file, statusEl){
   try{
     let containerId;
     if(file){
-      if(!ghConfig || !ghConfig.owner || !ghConfig.repo){
-        setSyncStatus('bad', 'Connect GitHub in Settings first -- Threads needs a public URL for the video, and this app hosts it in your repo.');
+      if(!b2Config || !b2Config.workerUrl || !b2Config.appSecret){
+        setSyncStatus('bad', 'Connect Backblaze in Settings first -- Threads needs a public URL for the video.');
         return;
       }
-      if(file.size > GH_RELEASE_VIDEO_MAX_BYTES){
-        if(statusEl) statusEl.textContent = "That video is over the " + Math.round(GH_RELEASE_VIDEO_MAX_BYTES/1048576) + "MB upload limit this app uses to give Threads a public URL. Use a smaller file.";
+      if(file.size > B2_VIDEO_MAX_BYTES){
+        if(statusEl) statusEl.textContent = "That video is over the " + Math.round(B2_VIDEO_MAX_BYTES/1048576) + "MB upload limit this app uses to give Threads a public URL. Use a smaller file.";
         return;
       }
-      if(statusEl) statusEl.textContent = 'Uploading video to your GitHub repo (used as a public URL for Threads to fetch)…';
+      if(statusEl) statusEl.textContent = 'Uploading video to Backblaze (used as a public URL for Threads to fetch)…';
       const ext = safeExt(file.name || 'video.mp4');
-      const asset = await ghUploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
+      const asset = await b2UploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
       if(statusEl) statusEl.textContent = 'Creating Threads post…';
-      containerId = await threadsCreateContainer({media_type:'VIDEO', video_url: asset.browser_download_url, text});
+      containerId = await threadsCreateContainer({media_type:'VIDEO', video_url: asset.fileUrl, text});
       if(statusEl) statusEl.textContent = 'Threads is processing the video (this can take a minute or two)…';
       await threadsWaitForContainer(containerId);
     } else {
@@ -638,17 +638,17 @@ async function postVideoToFacebook(card, file, statusEl){
       // request (e.g. CORS or network) -- anything else is a real answer from
       // Facebook, so show it instead of silently retrying.
       if(!(err instanceof TypeError)) throw err;
-      if(!ghConfig || !ghConfig.owner || !ghConfig.repo) throw new Error("The browser couldn't send the video straight to Facebook, and GitHub isn't connected for the backup method.");
-      if(file.size > GH_RELEASE_VIDEO_MAX_BYTES) throw new Error("The browser couldn't send the video straight to Facebook, and it's too big for the GitHub backup method (" + Math.round(GH_RELEASE_VIDEO_MAX_BYTES/1048576) + "MB).");
-      if(statusEl) statusEl.textContent = "Direct upload didn't work from the browser — trying the GitHub backup method…";
+      if(!b2Config || !b2Config.workerUrl || !b2Config.appSecret) throw new Error("The browser couldn't send the video straight to Facebook, and Backblaze isn't connected for the backup method.");
+      if(file.size > B2_VIDEO_MAX_BYTES) throw new Error("The browser couldn't send the video straight to Facebook, and it's too big for the backup method (" + Math.round(B2_VIDEO_MAX_BYTES/1048576) + "MB).");
+      if(statusEl) statusEl.textContent = "Direct upload didn't work from the browser — trying the Backblaze backup method…";
       const ext = safeExt(file.name || 'video.mp4');
-      const asset = await ghUploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
+      const asset = await b2UploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
       if(statusEl) statusEl.textContent = 'Facebook is fetching and processing the video…';
       const form = new FormData();
       form.set('access_token', fbConfig.pageToken);
       form.set('description', description);
       form.set('title', title);
-      form.set('file_url', asset.browser_download_url);
+      form.set('file_url', asset.fileUrl);
       const res = await fetch('https://graph.facebook.com/' + encodeURIComponent(fbConfig.pageId) + '/videos', {method:'POST', body: form});
       if(!res.ok) throw await fbGraphError(res);
       const j = await res.json();
@@ -903,46 +903,67 @@ function ghRepoUrl(path){
   return 'https://api.github.com/repos/' + ghConfig.owner + '/' + ghConfig.repo + '/' + path;
 }
 
-// Both ghPutBinaryFile (Contents API) and this move the file through a single JSON request with the bytes
-// base64-encoded -- which inflates the payload by about a third, so an 88MB
-// video becomes ~117MB of JSON and GitHub rejects both as "too large to
-// process"/"too large to be processed" well under their documented 100MB
-// figure (confirmed by hand on a real video). Release assets dodge this
-// entirely: the upload is a raw binary PUT to a separate uploads.github.com
-// host, no base64 involved, and GitHub's real cap there is far higher (2GB).
-// So video uploads for Instagram/Threads/Facebook's GitHub-hosting path use
-// this instead. The release itself is just a parking spot for the file --
-// never shown to anyone as a real release -- so one is reused across every
-// upload rather than creating a new one each time.
-let ghMediaReleaseId = null;
-async function ghGetOrCreateMediaRelease(){
-  if(ghMediaReleaseId) return ghMediaReleaseId;
-  const tag = 'media-host';
-  let res = await fetch(ghRepoUrl('releases/tags/' + tag), {headers: ghHeaders()});
-  if(res.ok){
-    const j = await res.json();
-    ghMediaReleaseId = j.id;
-    return ghMediaReleaseId;
-  }
-  if(res.status !== 404){ const t = await res.text(); throw {code:'http_'+res.status, message:t}; }
-  res = await fetch(ghRepoUrl('releases'), {method:'POST', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify({
-    tag_name: tag,
-    name: 'Media files (do not delete)',
-    body: "Holds video files this app hosts temporarily so Instagram/Threads/Facebook have a public URL to fetch them from. Not a real release -- safe to ignore, just don't delete it while a post is still processing.",
-    draft: false,
-    prerelease: true
-  })});
-  if(!res.ok){ const t = await res.text(); throw {code:'http_'+res.status, message:t}; }
-  const j = await res.json();
-  ghMediaReleaseId = j.id;
-  return ghMediaReleaseId;
+// Both ghPutBinaryFile (Contents API) and GitHub's lower-level Git Data API
+// move a file through a single JSON request with the bytes base64-encoded --
+// which inflates the payload by about a third, so an 88MB video becomes
+// ~117MB of JSON and GitHub rejects both as "too large to process"/"too
+// large to be processed" well under their documented 100MB figure (confirmed
+// by hand on a real video). GitHub Release assets were tried next (a raw
+// binary upload, no base64, to a separate uploads.github.com host) but that
+// host isn't CORS-enabled for browser JS at all -- confirmed against
+// GitHub's own CORS docs, which only ever mention api.github.com -- so it
+// fails with a generic "Failed to fetch" before the request even reaches
+// GitHub (confirmed by hand). Backblaze B2 hosts the actual video instead:
+// its upload endpoint IS CORS-eligible with a bucket CORS rule, and handles
+// real phone-recorded video files fine. The one wrinkle: the two calls
+// needed to get permission to upload (b2_authorize_account,
+// b2_get_upload_url) are NOT CORS-enabled on Backblaze's side either (their
+// own docs: "CORS is not supported for most Backblaze B2 APIs, so you must
+// perform them in your server, not in a web page") -- so a small, free
+// Cloudflare Worker (see the Backblaze section of Settings for setup) does
+// just those two quick calls server-side and hands back a one-time upload
+// URL + token. The actual video bytes still go straight from this browser to
+// Backblaze, never through the Worker.
+const B2_CONFIG_KEY = 'cp_b2_config_v1';
+function loadB2Config(){
+  try{ return JSON.parse(localStorage.getItem(B2_CONFIG_KEY)) || null; }catch(e){ return null; }
 }
-async function ghUploadVideoAsset(file, assetName){
-  const releaseId = await ghGetOrCreateMediaRelease();
-  const url = 'https://uploads.github.com/repos/' + ghConfig.owner + '/' + ghConfig.repo + '/releases/' + releaseId + '/assets?name=' + encodeURIComponent(assetName);
-  const res = await fetch(url, {method:'POST', headers: Object.assign({'Content-Type': file.type || 'application/octet-stream'}, ghHeaders()), body: file});
+function saveB2Config(cfg){ localStorage.setItem(B2_CONFIG_KEY, JSON.stringify(cfg)); }
+let b2Config = loadB2Config();
+const B2_VIDEO_MAX_BYTES = 2 * 1024 * 1024 * 1024; // 2GB -- well above Instagram/Threads/Facebook's own video limits; the real ceiling in practice is whatever those platforms allow, not this hosting step
+
+async function b2GetUploadTicket(){
+  if(!b2Config || !b2Config.workerUrl || !b2Config.appSecret){
+    throw new Error('Connect Backblaze in Settings first (Cloudflare Worker URL + app secret).');
+  }
+  const res = await fetch(b2Config.workerUrl, {method:'POST', headers: {'X-App-Secret': b2Config.appSecret}});
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok || !data.uploadUrl){
+    throw new Error('Could not get a Backblaze upload ticket' + (data.error ? ' (' + data.error + ')' : '') + '.');
+  }
+  return data; // {uploadUrl, uploadAuthToken, downloadUrl, bucketName}
+}
+
+async function b2UploadVideoAsset(file, assetName){
+  const ticket = await b2GetUploadTicket();
+  const res = await fetch(ticket.uploadUrl, {
+    method: 'POST',
+    headers: {
+      'Authorization': ticket.uploadAuthToken,
+      'X-Bz-File-Name': encodeURIComponent(assetName),
+      'Content-Type': file.type || 'b2/x-auto',
+      // Skips hashing the whole video client-side before upload -- Backblaze
+      // accepts this literal string in place of a real SHA1 (their docs call
+      // it discouraged, since a corrupt upload wouldn't be caught
+      // automatically), an acceptable tradeoff here since this is a single
+      // direct HTTPS upload, not a path prone to silent corruption.
+      'X-Bz-Content-Sha1': 'do_not_verify'
+    },
+    body: file
+  });
   if(!res.ok){ const t = await res.text(); throw {code:'http_'+res.status, message:t}; }
-  return res.json(); // includes .browser_download_url, a stable public URL
+  await res.json();
+  return {fileUrl: ticket.downloadUrl + '/file/' + ticket.bucketName + '/' + encodeURIComponent(assetName)};
 }
 
 async function ghDeleteFile(path, sha, message){
@@ -1324,6 +1345,7 @@ function openSettings(forced){
     threadsSettingsHtml() +
     fbSettingsHtml() +
     igSettingsHtml() +
+    b2SettingsHtml() +
     '';
   document.getElementById('overlay-el').classList.add('open');
   document.getElementById('cfgCancel').onclick = ()=>{ if(!forced) closeModal(); };
@@ -1356,6 +1378,37 @@ function openSettings(forced){
   wireThreadsSettingsHandlers();
   wireFbSettingsHandlers();
   wireIgSettingsHandlers();
+  wireB2SettingsHandlers();
+}
+
+// ---- Backblaze B2 settings UI ----
+// Hosts the video for Instagram/Threads/Facebook's GitHub-fallback path --
+// see the big comment above b2UploadVideoAsset for why GitHub itself can't
+// do this. Setup (one time, outside this app): a free Backblaze B2 account
+// + public bucket + application key, a bucket CORS rule, and a small free
+// Cloudflare Worker that holds the B2 credentials and hands this app a
+// short-lived upload ticket -- Claude walked Christopher through all of
+// that by hand; only the Worker's own URL and a shared app secret are
+// entered here.
+function b2SettingsHtml(){
+  const b = b2Config || {workerUrl:'', appSecret:''};
+  return '<h2 style="margin-top:28px;">Connect to Backblaze (video hosting)</h2>' +
+    '<div class="banner">Used by the Instagram/Threads/Facebook video buttons to give those platforms a public URL to fetch the video from. One-time setup outside this app: a Backblaze B2 bucket + a small free Cloudflare Worker.</div>' +
+    '<div class="field"><label>Cloudflare Worker URL</label><input type="text" id="b2WorkerUrl" value="'+escapeHtml(b.workerUrl||'')+'" placeholder="https://your-worker-name.your-subdomain.workers.dev"></div>' +
+    '<div class="field"><label>App secret</label><input type="password" id="b2AppSecret" value="'+escapeHtml(b.appSecret||'')+'" placeholder="the APP_SECRET set on the Worker">' +
+      '<div class="hint">Must match the APP_SECRET environment variable on the Worker -- just a shared password so only this app can ask it for an upload ticket. Stored only in this browser.</div></div>' +
+    '<div class="modal-actions"><div class="left"></div><button class="primary" id="b2Save">Save Backblaze connection</button></div>';
+}
+function wireB2SettingsHandlers(){
+  const saveBtn = document.getElementById('b2Save');
+  if(saveBtn) saveBtn.onclick = ()=>{
+    const workerUrl = document.getElementById('b2WorkerUrl').value.trim();
+    const appSecret = document.getElementById('b2AppSecret').value.trim();
+    if(!workerUrl || !appSecret) return;
+    b2Config = {workerUrl, appSecret};
+    saveB2Config(b2Config);
+    setSyncStatus('ok', 'Backblaze connection saved for this device.');
+  };
 }
 
 // ---- Instagram settings UI ----
@@ -2701,12 +2754,10 @@ async function postVideoToYouTube(card, videoFile, thumbnailFile, statusEl){
 // Meta's Graph API needs the video already hosted at a public URL -- unlike
 // Bluesky/YouTube, there's no direct byte-upload endpoint for this newer
 // "Instagram API with Instagram Login" flow, confirmed by hand against the
-// real endpoints (see the note above loadIgConfig). The video is hosted as a
-// GitHub release asset (see ghUploadVideoAsset above) rather than committed
-// into the repo like images -- a release asset upload is a raw binary PUT
-// with no base64 inflation, so it comfortably handles real phone-recorded
-// video files that choked both the Contents API and the Git Data API.
-const GH_RELEASE_VIDEO_MAX_BYTES = 1024 * 1024 * 1024; // 1GB -- comfortably under GitHub's 2GB release-asset cap and under Instagram/Threads/Facebook's own video limits
+// real endpoints (see the note above loadIgConfig). The video is hosted on
+// Backblaze B2 (see b2UploadVideoAsset above) -- see the note there for why
+// GitHub itself (Contents API, Git Data API, and Release assets) doesn't
+// work for this.
 const IG_POLL_INTERVAL_MS = 5000;
 const IG_POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -2765,21 +2816,21 @@ async function postVideoToInstagram(card, file, statusEl){
     setSyncStatus('bad', 'Connect Instagram in Settings first.');
     return;
   }
-  if(!ghConfig || !ghConfig.owner || !ghConfig.repo){
-    setSyncStatus('bad', 'Connect GitHub in Settings first -- Instagram needs a public URL for the video, and this app hosts it in your repo to get one.');
+  if(!b2Config || !b2Config.workerUrl || !b2Config.appSecret){
+    setSyncStatus('bad', 'Connect Backblaze in Settings first -- Instagram needs a public URL for the video.');
     return;
   }
-  if(file.size > GH_RELEASE_VIDEO_MAX_BYTES){
-    if(statusEl) statusEl.textContent = "That video is over the " + Math.round(GH_RELEASE_VIDEO_MAX_BYTES/1048576) + "MB upload limit this app uses to give Instagram a public URL to fetch it from.";
+  if(file.size > B2_VIDEO_MAX_BYTES){
+    if(statusEl) statusEl.textContent = "That video is over the " + Math.round(B2_VIDEO_MAX_BYTES/1048576) + "MB upload limit this app uses to give Instagram a public URL to fetch it from.";
     return;
   }
   try{
     await igMaybeRefreshToken();
 
-    if(statusEl) statusEl.textContent = 'Uploading video to your GitHub repo (used as a public URL for Instagram to fetch)…';
+    if(statusEl) statusEl.textContent = 'Uploading video to Backblaze (used as a public URL for Instagram to fetch)…';
     const ext = safeExt(file.name || 'video.mp4');
-    const asset = await ghUploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
-    const videoUrl = asset.browser_download_url;
+    const asset = await b2UploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
+    const videoUrl = asset.fileUrl;
 
     if(statusEl) statusEl.textContent = 'Creating Instagram post…';
     const caption = (card.platforms.instagram && card.platforms.instagram.caption) || '';

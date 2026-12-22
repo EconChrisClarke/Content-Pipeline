@@ -517,7 +517,7 @@ async function postToThreads(card, file, statusEl){
       const base64 = await fileToBase64(file);
       const ext = safeExt(file.name || 'video.mp4');
       const path = 'data/videos/' + card.id + '-' + Date.now() + '.' + ext;
-      await ghPutBinaryFile(path, base64, 'Add video for Threads post on card ' + card.id);
+      await ghPutLargeBinaryFile(path, base64, 'Add video for Threads post on card ' + card.id);
       if(statusEl) statusEl.textContent = 'Creating Threads post…';
       containerId = await threadsCreateContainer({media_type:'VIDEO', video_url: igRawVideoUrl(path), text});
       if(statusEl) statusEl.textContent = 'Threads is processing the video (this can take a minute or two)…';
@@ -646,7 +646,7 @@ async function postVideoToFacebook(card, file, statusEl){
       const base64 = await fileToBase64(file);
       const ext = safeExt(file.name || 'video.mp4');
       const path = 'data/videos/' + card.id + '-' + Date.now() + '.' + ext;
-      await ghPutBinaryFile(path, base64, 'Add video for Facebook post on card ' + card.id);
+      await ghPutLargeBinaryFile(path, base64, 'Add video for Facebook post on card ' + card.id);
       if(statusEl) statusEl.textContent = 'Facebook is fetching and processing the video…';
       const form = new FormData();
       form.set('access_token', fbConfig.pageToken);
@@ -902,6 +902,56 @@ async function ghPutBinaryFile(path, base64Content, message){
   }
   return res.json();
 }
+
+function ghRepoUrl(path){
+  return 'https://api.github.com/repos/' + ghConfig.owner + '/' + ghConfig.repo + '/' + path;
+}
+
+// The Contents API's single PUT (ghPutBinaryFile above) is fine for images,
+// but GitHub's own documented 100MB-per-file limit turns out not to be the
+// REAL ceiling for that endpoint specifically -- in practice it chokes on
+// files well under 100MB with "Sorry, the file is too large to be
+// processed", confirmed by hand on a real video upload, with GitHub's own
+// error message pointing at exactly this alternative: the lower-level Git
+// Data API (blob -> tree -> commit -> move the branch pointer), which
+// handles the same files fine up to the real 100MB blob limit. Used for
+// video uploads (Instagram/Threads/Facebook posting), which are the only
+// files here likely to be large enough to hit this.
+async function ghPutLargeBinaryFile(path, base64Content, message){
+  const blobRes = await fetch(ghRepoUrl('git/blobs'), {method:'POST', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify({content: base64Content, encoding: 'base64'})});
+  if(!blobRes.ok){ const t = await blobRes.text(); throw {code:'http_'+blobRes.status, message:t}; }
+  const blob = await blobRes.json();
+
+  // "Get a reference" is GET .../git/ref/{ref} (singular) but "Update a
+  // reference" is PATCH .../git/refs/{ref} (plural) -- a real asymmetry in
+  // GitHub's own REST API, not a typo here.
+  const refRes = await fetch(ghRepoUrl('git/ref/heads/' + encodeURIComponent(ghConfig.branch)), {headers: ghHeaders(), cache: 'no-store'});
+  if(!refRes.ok){ const t = await refRes.text(); throw {code:'http_'+refRes.status, message:t}; }
+  const ref = await refRes.json();
+  const baseCommitSha = ref.object.sha;
+
+  const commitRes = await fetch(ghRepoUrl('git/commits/' + baseCommitSha), {headers: ghHeaders()});
+  if(!commitRes.ok){ const t = await commitRes.text(); throw {code:'http_'+commitRes.status, message:t}; }
+  const baseCommit = await commitRes.json();
+
+  const treeRes = await fetch(ghRepoUrl('git/trees'), {method:'POST', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify({base_tree: baseCommit.tree.sha, tree: [{path, mode:'100644', type:'blob', sha: blob.sha}]})});
+  if(!treeRes.ok){ const t = await treeRes.text(); throw {code:'http_'+treeRes.status, message:t}; }
+  const tree = await treeRes.json();
+
+  const newCommitRes = await fetch(ghRepoUrl('git/commits'), {method:'POST', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify({message, tree: tree.sha, parents:[baseCommitSha]})});
+  if(!newCommitRes.ok){ const t = await newCommitRes.text(); throw {code:'http_'+newCommitRes.status, message:t}; }
+  const newCommit = await newCommitRes.json();
+
+  const updateRefRes = await fetch(ghRepoUrl('git/refs/heads/' + encodeURIComponent(ghConfig.branch)), {method:'PATCH', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify({sha: newCommit.sha})});
+  if(!updateRefRes.ok){
+    const t = await updateRefRes.text();
+    let code = 'http_'+updateRefRes.status;
+    if(updateRefRes.status === 422) code = 'conflict'; // branch moved between the ref read above and this update
+    throw {code, message:t};
+  }
+  return newCommit;
+}
+
 async function ghDeleteFile(path, sha, message){
   const res = await fetch(ghApiUrl(path), {method:'DELETE', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify({message, sha, branch: ghConfig.branch})});
   return res.ok;
@@ -2743,7 +2793,7 @@ async function postVideoToInstagram(card, file, statusEl){
     const base64 = await fileToBase64(file);
     const ext = safeExt(file.name || 'video.mp4');
     const path = 'data/videos/' + card.id + '-' + Date.now() + '.' + ext;
-    await ghPutBinaryFile(path, base64, 'Add video for Instagram post on card ' + card.id);
+    await ghPutLargeBinaryFile(path, base64, 'Add video for Instagram post on card ' + card.id);
     const videoUrl = igRawVideoUrl(path);
 
     if(statusEl) statusEl.textContent = 'Creating Instagram post…';

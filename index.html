@@ -768,18 +768,32 @@ function igBuildCodeExchangeCommand(code){
     + '  -F "code=' + code + '"';
 }
 
-// Finishes connecting once Christopher has run that command and pasted back
-// the short-lived access_token it printed: exchanges it for a long-lived
-// (~60 day) token and looks up the account's numeric id + username, both via
-// graph.instagram.com endpoints that DO support CORS.
-async function igCompleteConnect(shortLivedToken){
-  const res = await fetch('https://graph.instagram.com/access_token'
-    + '?grant_type=ig_exchange_token'
-    + '&client_secret=' + encodeURIComponent(igConfig.clientSecret)
-    + '&access_token=' + encodeURIComponent(shortLivedToken));
+// Finishes connecting once Christopher has pasted back an access token --
+// either the short-lived one printed by the manual curl command (normal
+// OAuth-redirect flow), or an already-long-lived one handed back directly by
+// the Meta dashboard's own "Generate token" tool (manual "Paste a token
+// instead" flow). These need two DIFFERENT Meta endpoints: a short-lived
+// token goes through ig_exchange_token to become long-lived; feeding an
+// ALREADY-long-lived token to that same endpoint fails with a confusing
+// "Session key invalid" error (confirmed by hand), because that endpoint
+// specifically expects a short-lived token. An already-long-lived token
+// instead goes through the refresh endpoint, which accepts it directly --
+// and conveniently needs no client_secret at all. Both endpoints return the
+// same {access_token, expires_in} shape, and both support CORS straight
+// from the browser.
+async function igCompleteConnect(token, alreadyLongLived){
+  const url = alreadyLongLived
+    ? ('https://graph.instagram.com/refresh_access_token'
+        + '?grant_type=ig_refresh_token'
+        + '&access_token=' + encodeURIComponent(token))
+    : ('https://graph.instagram.com/access_token'
+        + '?grant_type=ig_exchange_token'
+        + '&client_secret=' + encodeURIComponent(igConfig.clientSecret)
+        + '&access_token=' + encodeURIComponent(token));
+  const res = await fetch(url);
   if(!res.ok){
     const text = await res.text().catch(()=>'');
-    throw new Error('Instagram rejected the token exchange' + (text ? ' (' + text.slice(0,300) + ')' : '') + '.');
+    throw new Error('Instagram rejected the token' + (alreadyLongLived ? '' : ' exchange') + (text ? ' (' + text.slice(0,300) + ')' : '') + '.');
   }
   const data = await res.json();
   igConfig.accessToken = data.access_token;
@@ -1388,7 +1402,7 @@ function wireIgSettingsHandlers(){
     if(!shortToken){ if(statusEl) statusEl.textContent = 'Paste the access_token value first.'; return; }
     if(statusEl) statusEl.textContent = 'Exchanging for a long-lived token…';
     try{
-      await igCompleteConnect(shortToken);
+      await igCompleteConnect(shortToken, pendingIgCode === 'manual');
       pendingIgCode = null;
       openSettings(false);
       setSyncStatus('ok', 'Connected to Instagram as @' + igConfig.username + '.');

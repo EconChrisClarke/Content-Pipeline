@@ -514,9 +514,8 @@ async function postToThreads(card, file, statusEl){
         return;
       }
       if(statusEl) statusEl.textContent = 'Uploading video to Backblaze (used as a public URL for Threads to fetch)…';
-      const ext = safeExt(file.name || 'video.mp4');
-      const asset = await b2UploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
-      if(statusEl) statusEl.textContent = 'Creating Threads post…';
+      const asset = await getOrUploadVideoAsset(card, file);
+      if(statusEl) statusEl.textContent = (asset.reused ? 'Reusing the video already uploaded to Backblaze for this card. ' : '') + 'Creating Threads post…';
       containerId = await threadsCreateContainer({media_type:'VIDEO', video_url: asset.fileUrl, text});
       if(statusEl) statusEl.textContent = 'Threads is processing the video (this can take a minute or two)…';
       await threadsWaitForContainer(containerId);
@@ -641,9 +640,8 @@ async function postVideoToFacebook(card, file, statusEl){
       if(!b2Config || !b2Config.workerUrl || !b2Config.appSecret) throw new Error("The browser couldn't send the video straight to Facebook, and Backblaze isn't connected for the backup method.");
       if(file.size > B2_VIDEO_MAX_BYTES) throw new Error("The browser couldn't send the video straight to Facebook, and it's too big for the backup method (" + Math.round(B2_VIDEO_MAX_BYTES/1048576) + "MB).");
       if(statusEl) statusEl.textContent = "Direct upload didn't work from the browser — trying the Backblaze backup method…";
-      const ext = safeExt(file.name || 'video.mp4');
-      const asset = await b2UploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
-      if(statusEl) statusEl.textContent = 'Facebook is fetching and processing the video…';
+      const asset = await getOrUploadVideoAsset(card, file);
+      if(statusEl) statusEl.textContent = (asset.reused ? 'Reusing the video already uploaded to Backblaze for this card. ' : '') + 'Facebook is fetching and processing the video…';
       const form = new FormData();
       form.set('access_token', fbConfig.pageToken);
       form.set('description', description);
@@ -974,6 +972,24 @@ function b2UploadVideoAsset(file, assetName, onProgress){
     xhr.onerror = ()=> reject(new Error('Network error uploading to Backblaze.'));
     xhr.send(file);
   }));
+}
+
+// Instagram, Threads and Facebook each need the same video at a public
+// Backblaze URL -- without this, posting to all three re-uploaded the exact
+// same bytes three times. Whichever platform uploads first for a card now
+// caches the result on the card itself (fileUrl + the file's size/name as a
+// cheap "is this the same file" check, short of hashing the whole video),
+// and the other platforms reuse it instead of uploading again.
+async function getOrUploadVideoAsset(card, file, onProgress){
+  const cached = card.b2Video;
+  if(cached && cached.fileSize === file.size && cached.fileName === file.name){
+    if(onProgress) onProgress(file.size, file.size);
+    return {fileUrl: cached.fileUrl, reused: true};
+  }
+  const ext = safeExt(file.name || 'video.mp4');
+  const asset = await b2UploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext, onProgress);
+  card.b2Video = {fileUrl: asset.fileUrl, fileName: file.name, fileSize: file.size, uploadedAt: Date.now()};
+  return asset;
 }
 
 async function ghDeleteFile(path, sha, message){
@@ -2841,13 +2857,13 @@ async function postVideoToInstagram(card, file, statusEl){
     const progBar = document.getElementById('igUploadProgressBar');
     if(progWrap) progWrap.style.display = 'block';
     if(statusEl) statusEl.textContent = 'Uploading video to Backblaze (used as a public URL for Instagram to fetch)… 0%';
-    const ext = safeExt(file.name || 'video.mp4');
-    const asset = await b2UploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext, (loaded, total)=>{
+    const asset = await getOrUploadVideoAsset(card, file, (loaded, total)=>{
       const pct = Math.round((loaded/total)*100);
       if(progBar) progBar.style.width = pct + '%';
       if(statusEl) statusEl.textContent = 'Uploading video to Backblaze… ' + pct + '% (' + Math.round(loaded/1048576) + ' / ' + Math.round(total/1048576) + ' MB)';
     });
     if(progWrap) progWrap.style.display = 'none';
+    if(asset.reused && statusEl) statusEl.textContent = 'Reusing the video already uploaded to Backblaze for this card…';
     const videoUrl = asset.fileUrl;
 
     if(statusEl) statusEl.textContent = 'Creating Instagram post…';

@@ -509,17 +509,15 @@ async function postToThreads(card, file, statusEl){
         setSyncStatus('bad', 'Connect GitHub in Settings first -- Threads needs a public URL for the video, and this app hosts it in your repo.');
         return;
       }
-      if(file.size > IG_MAX_VIDEO_BYTES){
-        if(statusEl) statusEl.textContent = "That video is over GitHub's 100MB upload limit, which this app uses to give Threads a public URL. Use a smaller file.";
+      if(file.size > GH_RELEASE_VIDEO_MAX_BYTES){
+        if(statusEl) statusEl.textContent = "That video is over the " + Math.round(GH_RELEASE_VIDEO_MAX_BYTES/1048576) + "MB upload limit this app uses to give Threads a public URL. Use a smaller file.";
         return;
       }
       if(statusEl) statusEl.textContent = 'Uploading video to your GitHub repo (used as a public URL for Threads to fetch)…';
-      const base64 = await fileToBase64(file);
       const ext = safeExt(file.name || 'video.mp4');
-      const path = 'data/videos/' + card.id + '-' + Date.now() + '.' + ext;
-      await ghPutLargeBinaryFile(path, base64, 'Add video for Threads post on card ' + card.id);
+      const asset = await ghUploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
       if(statusEl) statusEl.textContent = 'Creating Threads post…';
-      containerId = await threadsCreateContainer({media_type:'VIDEO', video_url: igRawVideoUrl(path), text});
+      containerId = await threadsCreateContainer({media_type:'VIDEO', video_url: asset.browser_download_url, text});
       if(statusEl) statusEl.textContent = 'Threads is processing the video (this can take a minute or two)…';
       await threadsWaitForContainer(containerId);
     } else {
@@ -641,18 +639,16 @@ async function postVideoToFacebook(card, file, statusEl){
       // Facebook, so show it instead of silently retrying.
       if(!(err instanceof TypeError)) throw err;
       if(!ghConfig || !ghConfig.owner || !ghConfig.repo) throw new Error("The browser couldn't send the video straight to Facebook, and GitHub isn't connected for the backup method.");
-      if(file.size > IG_MAX_VIDEO_BYTES) throw new Error("The browser couldn't send the video straight to Facebook, and it's too big for the GitHub backup method (100MB).");
+      if(file.size > GH_RELEASE_VIDEO_MAX_BYTES) throw new Error("The browser couldn't send the video straight to Facebook, and it's too big for the GitHub backup method (" + Math.round(GH_RELEASE_VIDEO_MAX_BYTES/1048576) + "MB).");
       if(statusEl) statusEl.textContent = "Direct upload didn't work from the browser — trying the GitHub backup method…";
-      const base64 = await fileToBase64(file);
       const ext = safeExt(file.name || 'video.mp4');
-      const path = 'data/videos/' + card.id + '-' + Date.now() + '.' + ext;
-      await ghPutLargeBinaryFile(path, base64, 'Add video for Facebook post on card ' + card.id);
+      const asset = await ghUploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
       if(statusEl) statusEl.textContent = 'Facebook is fetching and processing the video…';
       const form = new FormData();
       form.set('access_token', fbConfig.pageToken);
       form.set('description', description);
       form.set('title', title);
-      form.set('file_url', igRawVideoUrl(path));
+      form.set('file_url', asset.browser_download_url);
       const res = await fetch('https://graph.facebook.com/' + encodeURIComponent(fbConfig.pageId) + '/videos', {method:'POST', body: form});
       if(!res.ok) throw await fbGraphError(res);
       const j = await res.json();
@@ -907,49 +903,46 @@ function ghRepoUrl(path){
   return 'https://api.github.com/repos/' + ghConfig.owner + '/' + ghConfig.repo + '/' + path;
 }
 
-// The Contents API's single PUT (ghPutBinaryFile above) is fine for images,
-// but GitHub's own documented 100MB-per-file limit turns out not to be the
-// REAL ceiling for that endpoint specifically -- in practice it chokes on
-// files well under 100MB with "Sorry, the file is too large to be
-// processed", confirmed by hand on a real video upload, with GitHub's own
-// error message pointing at exactly this alternative: the lower-level Git
-// Data API (blob -> tree -> commit -> move the branch pointer), which
-// handles the same files fine up to the real 100MB blob limit. Used for
-// video uploads (Instagram/Threads/Facebook posting), which are the only
-// files here likely to be large enough to hit this.
-async function ghPutLargeBinaryFile(path, base64Content, message){
-  const blobRes = await fetch(ghRepoUrl('git/blobs'), {method:'POST', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify({content: base64Content, encoding: 'base64'})});
-  if(!blobRes.ok){ const t = await blobRes.text(); throw {code:'http_'+blobRes.status, message:t}; }
-  const blob = await blobRes.json();
-
-  // "Get a reference" is GET .../git/ref/{ref} (singular) but "Update a
-  // reference" is PATCH .../git/refs/{ref} (plural) -- a real asymmetry in
-  // GitHub's own REST API, not a typo here.
-  const refRes = await fetch(ghRepoUrl('git/ref/heads/' + encodeURIComponent(ghConfig.branch)), {headers: ghHeaders(), cache: 'no-store'});
-  if(!refRes.ok){ const t = await refRes.text(); throw {code:'http_'+refRes.status, message:t}; }
-  const ref = await refRes.json();
-  const baseCommitSha = ref.object.sha;
-
-  const commitRes = await fetch(ghRepoUrl('git/commits/' + baseCommitSha), {headers: ghHeaders()});
-  if(!commitRes.ok){ const t = await commitRes.text(); throw {code:'http_'+commitRes.status, message:t}; }
-  const baseCommit = await commitRes.json();
-
-  const treeRes = await fetch(ghRepoUrl('git/trees'), {method:'POST', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify({base_tree: baseCommit.tree.sha, tree: [{path, mode:'100644', type:'blob', sha: blob.sha}]})});
-  if(!treeRes.ok){ const t = await treeRes.text(); throw {code:'http_'+treeRes.status, message:t}; }
-  const tree = await treeRes.json();
-
-  const newCommitRes = await fetch(ghRepoUrl('git/commits'), {method:'POST', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify({message, tree: tree.sha, parents:[baseCommitSha]})});
-  if(!newCommitRes.ok){ const t = await newCommitRes.text(); throw {code:'http_'+newCommitRes.status, message:t}; }
-  const newCommit = await newCommitRes.json();
-
-  const updateRefRes = await fetch(ghRepoUrl('git/refs/heads/' + encodeURIComponent(ghConfig.branch)), {method:'PATCH', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify({sha: newCommit.sha})});
-  if(!updateRefRes.ok){
-    const t = await updateRefRes.text();
-    let code = 'http_'+updateRefRes.status;
-    if(updateRefRes.status === 422) code = 'conflict'; // branch moved between the ref read above and this update
-    throw {code, message:t};
+// Both ghPutBinaryFile (Contents API) and this move the file through a single JSON request with the bytes
+// base64-encoded -- which inflates the payload by about a third, so an 88MB
+// video becomes ~117MB of JSON and GitHub rejects both as "too large to
+// process"/"too large to be processed" well under their documented 100MB
+// figure (confirmed by hand on a real video). Release assets dodge this
+// entirely: the upload is a raw binary PUT to a separate uploads.github.com
+// host, no base64 involved, and GitHub's real cap there is far higher (2GB).
+// So video uploads for Instagram/Threads/Facebook's GitHub-hosting path use
+// this instead. The release itself is just a parking spot for the file --
+// never shown to anyone as a real release -- so one is reused across every
+// upload rather than creating a new one each time.
+let ghMediaReleaseId = null;
+async function ghGetOrCreateMediaRelease(){
+  if(ghMediaReleaseId) return ghMediaReleaseId;
+  const tag = 'media-host';
+  let res = await fetch(ghRepoUrl('releases/tags/' + tag), {headers: ghHeaders()});
+  if(res.ok){
+    const j = await res.json();
+    ghMediaReleaseId = j.id;
+    return ghMediaReleaseId;
   }
-  return newCommit;
+  if(res.status !== 404){ const t = await res.text(); throw {code:'http_'+res.status, message:t}; }
+  res = await fetch(ghRepoUrl('releases'), {method:'POST', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify({
+    tag_name: tag,
+    name: 'Media files (do not delete)',
+    body: "Holds video files this app hosts temporarily so Instagram/Threads/Facebook have a public URL to fetch them from. Not a real release -- safe to ignore, just don't delete it while a post is still processing.",
+    draft: false,
+    prerelease: true
+  })});
+  if(!res.ok){ const t = await res.text(); throw {code:'http_'+res.status, message:t}; }
+  const j = await res.json();
+  ghMediaReleaseId = j.id;
+  return ghMediaReleaseId;
+}
+async function ghUploadVideoAsset(file, assetName){
+  const releaseId = await ghGetOrCreateMediaRelease();
+  const url = 'https://uploads.github.com/repos/' + ghConfig.owner + '/' + ghConfig.repo + '/releases/' + releaseId + '/assets?name=' + encodeURIComponent(assetName);
+  const res = await fetch(url, {method:'POST', headers: Object.assign({'Content-Type': file.type || 'application/octet-stream'}, ghHeaders()), body: file});
+  if(!res.ok){ const t = await res.text(); throw {code:'http_'+res.status, message:t}; }
+  return res.json(); // includes .browser_download_url, a stable public URL
 }
 
 async function ghDeleteFile(path, sha, message){
@@ -2708,20 +2701,14 @@ async function postVideoToYouTube(card, videoFile, thumbnailFile, statusEl){
 // Meta's Graph API needs the video already hosted at a public URL -- unlike
 // Bluesky/YouTube, there's no direct byte-upload endpoint for this newer
 // "Instagram API with Instagram Login" flow, confirmed by hand against the
-// real endpoints (see the note above loadIgConfig). Since this app already
-// commits images straight into the GitHub repo (data/images/), the video
-// gets the same treatment: committed to data/videos/, then its
-// raw.githubusercontent.com URL is handed to Instagram as video_url for it
-// to fetch on its own. GitHub's Contents API caps a single file at 100MB,
-// so that's the practical size limit here -- well under Instagram's own
-// Reels limit, but a real constraint of this particular hosting trick.
-const IG_MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+// real endpoints (see the note above loadIgConfig). The video is hosted as a
+// GitHub release asset (see ghUploadVideoAsset above) rather than committed
+// into the repo like images -- a release asset upload is a raw binary PUT
+// with no base64 inflation, so it comfortably handles real phone-recorded
+// video files that choked both the Contents API and the Git Data API.
+const GH_RELEASE_VIDEO_MAX_BYTES = 1024 * 1024 * 1024; // 1GB -- comfortably under GitHub's 2GB release-asset cap and under Instagram/Threads/Facebook's own video limits
 const IG_POLL_INTERVAL_MS = 5000;
 const IG_POLL_TIMEOUT_MS = 5 * 60 * 1000;
-
-function igRawVideoUrl(path){
-  return 'https://raw.githubusercontent.com/' + ghConfig.owner + '/' + ghConfig.repo + '/' + ghConfig.branch + '/' + path;
-}
 
 async function igCreateContainer(videoUrl, caption){
   const form = new URLSearchParams();
@@ -2782,19 +2769,17 @@ async function postVideoToInstagram(card, file, statusEl){
     setSyncStatus('bad', 'Connect GitHub in Settings first -- Instagram needs a public URL for the video, and this app hosts it in your repo to get one.');
     return;
   }
-  if(file.size > IG_MAX_VIDEO_BYTES){
-    if(statusEl) statusEl.textContent = "That video is over GitHub's 100MB upload limit. Instagram itself allows larger Reels, but this app hosts the video in your repo to give Instagram a public URL to fetch it from, and that step is capped at 100MB.";
+  if(file.size > GH_RELEASE_VIDEO_MAX_BYTES){
+    if(statusEl) statusEl.textContent = "That video is over the " + Math.round(GH_RELEASE_VIDEO_MAX_BYTES/1048576) + "MB upload limit this app uses to give Instagram a public URL to fetch it from.";
     return;
   }
   try{
     await igMaybeRefreshToken();
 
     if(statusEl) statusEl.textContent = 'Uploading video to your GitHub repo (used as a public URL for Instagram to fetch)…';
-    const base64 = await fileToBase64(file);
     const ext = safeExt(file.name || 'video.mp4');
-    const path = 'data/videos/' + card.id + '-' + Date.now() + '.' + ext;
-    await ghPutLargeBinaryFile(path, base64, 'Add video for Instagram post on card ' + card.id);
-    const videoUrl = igRawVideoUrl(path);
+    const asset = await ghUploadVideoAsset(file, card.id + '-' + Date.now() + '.' + ext);
+    const videoUrl = asset.browser_download_url;
 
     if(statusEl) statusEl.textContent = 'Creating Instagram post…';
     const caption = (card.platforms.instagram && card.platforms.instagram.caption) || '';

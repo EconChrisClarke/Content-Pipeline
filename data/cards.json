@@ -52,7 +52,9 @@
           "path": "data/images/cp6ws61u-1798238326487-65k6.png"
         }
       ],
-      "coverImage": null,
+      "coverImage": {
+        "path": "data/images/cp6ws61u-cover-1798241972422-vx36.png"
+      },
       "baseCaption": "",
       "platforms": {
         "tiktok": {

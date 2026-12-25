@@ -7,9 +7,12 @@
       "tags": [],
       "stage": "capture",
       "dead": false,
-      "script": "How Expensive is Kevin McAllister's Grocery Visit Today?\n\nMost media outlets get this wrong. USA Today. Local media outlets. Why?\n\nYou have to watch our for shrinkflation - or, as it sometimes goes - the opposite.\n\n2026 is the fourth year I've kept track of the Home Alone grocery basket. So I decided to make a cute little website for it.\n\nHomeAlonePriceIndex.org\n\n![](data/images/cp6ws61u-1798237795388-n0ug.jpg)\n\n![](data/images/cp6ws61u-1798237797192-p9rd.jpg)\n\n![](data/images/cp6ws61u-1798237798850-s2zs.jpg)\n\n![](data/images/cp6ws61u-1798237800661-0u0m.jpg)\n\n![](data/images/cp6ws61u-1798237802337-3jzh.jpg)\n\n![](data/images/cp6ws61u-1798237804051-ixxl.jpg)\n\n![](data/images/cp6ws61u-1798237835021-rxbf.png)\n\n![](data/images/cp6ws61u-1798237853085-4g16.png)\n\n![](data/images/cp6ws61u-1798237881373-zoon.png)\n\n![](data/images/cp6ws61u-1798237906140-ow5d.png)\n\n![](data/images/cp6ws61u-1798237925434-44ud.png)\n\n![](data/images/cp6ws61u-1798237820843-vkpr.jpg)",
+      "script": "How Expensive is Kevin McAllister's Grocery Visit Today?\n\nMost media outlets get this wrong. USA Today. Local media outlets. Why?\n\nYou have to watch our for shrinkflation - or, as it sometimes goes - the opposite.\n\n2026 is the fourth year I've kept track of the Home Alone grocery basket. So I decided to make a cute little website for it.\n\n![](data/images/cp6ws61u-1798238326487-65k6.png)\n\n[HomeAlonePriceIndex.org](https://HomeAlonePriceIndex.org)\n\n![](data/images/cp6ws61u-1798237795388-n0ug.jpg)\n\n![](data/images/cp6ws61u-1798237797192-p9rd.jpg)\n\n![](data/images/cp6ws61u-1798237798850-s2zs.jpg)\n\n![](data/images/cp6ws61u-1798237800661-0u0m.jpg)\n\n![](data/images/cp6ws61u-1798237802337-3jzh.jpg)\n\n![](data/images/cp6ws61u-1798237804051-ixxl.jpg)\n\n![](data/images/cp6ws61u-1798237835021-rxbf.png)\n\n![](data/images/cp6ws61u-1798237853085-4g16.png)\n\n![](data/images/cp6ws61u-1798237881373-zoon.png)\n\n![](data/images/cp6ws61u-1798237906140-ow5d.png)\n\n![](data/images/cp6ws61u-1798237925434-44ud.png)\n\n![](data/images/cp6ws61u-1798237820843-vkpr.jpg)",
       "sources": [],
       "images": [
+        {
+          "path": "data/images/cp6ws61u-1798237793335-hyjy.jpg"
+        },
         {
           "path": "data/images/cp6ws61u-1798237795388-n0ug.jpg"
         },
@@ -45,6 +48,9 @@
         },
         {
           "path": "data/images/cp6ws61u-1798237925434-44ud.png"
+        },
+        {
+          "path": "data/images/cp6ws61u-1798238326487-65k6.png"
         }
       ],
       "coverImage": null,

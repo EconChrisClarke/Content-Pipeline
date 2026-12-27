@@ -14,9 +14,13 @@
       ],
       "stage": "capture",
       "dead": false,
-      "script": "Does it feel that Congress talks about helping you, but doesn't actually do it?\n\nFor the last forty years inequality rose to historically high levels.",
+      "script": "Does it feel that Congress talks about helping you, but doesn't actually do it?\n\nFor the last forty years inequality rose to historically high levels.\n\n![](data/images/cgtst95r-1798390605502-2c66.png)",
       "sources": [],
-      "images": [],
+      "images": [
+        {
+          "path": "data/images/cgtst95r-1798390605502-2c66.png"
+        }
+      ],
       "coverImage": null,
       "baseCaption": "",
       "platforms": {

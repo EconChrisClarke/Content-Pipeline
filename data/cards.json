@@ -42,9 +42,9 @@
           "link": ""
         },
         "instagram": {
-          "status": "not_started",
+          "status": "posted",
           "caption": "Can analyzing congressional speeches give us clues as to why we haven't solved poverty? Congress talks about redistribution more than ever. Yet the old strong correlation between words and actions is now broken. At the same time partisanship keeps growing.\n\n#equality #economy #economics #government #data",
-          "link": ""
+          "link": "https://www.instagram.com/reel/Dhd2I5ev67S/"
         },
         "facebook": {
           "status": "not_started",
@@ -79,7 +79,13 @@
           "queuedAt": "2026-12-27T19:28:03.244Z"
         }
       },
-      "createdAt": "2026-12-27"
+      "createdAt": "2026-12-27",
+      "b2Video": {
+        "fileUrl": "https://f004.backblazeb2.com/file/Content-Pipeline-Videos/cgtst95r-1798405146311.mp4",
+        "fileName": "1000031863.mp4",
+        "fileSize": 74778841,
+        "uploadedAt": 1798405298692
+      }
     },
     {
       "id": "cp6ws61u",

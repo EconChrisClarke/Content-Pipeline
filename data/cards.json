@@ -14,7 +14,7 @@
       ],
       "stage": "capture",
       "dead": false,
-      "script": "The federal government dolls out $43.7k per elderly person. For children? A measly $4.3k per capita. \n\n![](data/images/czata9w5-1798484426624-eodb.png)\n\nWhen social security was set up in the 1930's elderly poverty was rampant. Today, the baby boomers are the richest elderly generation in human history. This is wonderful news. GenX and my generation, the Millennials, will follow even stronger.\n\n![Graphic: [Visual Capitalist](https://www.voronoiapp.com/wealth/Baby-Boomers-Own-Over-Half-of-the-Wealth-in-America-1560) using Survey of Consumer Finance Data](data/images/czata9w5-1798486616084-28vc.webp){md}\n\nBut, this means we need to realign our budget. Old age entitlements, like Social Security and Medicare are taking a higher share of our GDP. The most likely path is to simply borrow more. \n\n![](data/images/czata9w5-1798484444320-sb6a.jpg)\n\nUnfortunately, we don't have the space to print more money. Interest payments are projected to skyrocket to a 10th of the economy. Debt to GDP will triple in a generation.\n\n![](data/images/czata9w5-1798484452970-7kw9.jpg)\n\nHow do we fix this? All budget issues requires some sort of combination of tax increases and spending cuts. \n\n![](data/images/czata9w5-1798484464113-9eua.png)\n\n![](data/images/czata9w5-1798484480219-st68.png)\n\n![](data/images/czata9w5-1798484495255-7kyw.jpg){md}\n\n![](data/images/czata9w5-1798484516997-7wxn.jpg)\n\n![](data/images/czata9w5-1798484541462-glwy.png)",
+      "script": "The federal government dolls out $43.7k per elderly person. For children? A measly $4.3k per capita. \n\n![](data/images/czata9w5-1798484426624-eodb.png)\n\nWhen social security was set up in the 1930's elderly poverty was rampant. Today, the baby boomers are the richest elderly generation in human history. This is wonderful news. GenX and my generation, the Millennials, will follow even stronger.\n\n![Graphic: [Visual Capitalist](https://www.voronoiapp.com/wealth/Baby-Boomers-Own-Over-Half-of-the-Wealth-in-America-1560) using Survey of Consumer Finance Data](data/images/czata9w5-1798486616084-28vc.webp){md}\n\nBut, this means we need to realign our budget. Old age entitlements, like Social Security and Medicare are taking a higher share of our GDP. The most likely path is to simply borrow more. \n\n![](data/images/czata9w5-1798484444320-sb6a.jpg)\n\nUnfortunately, we don't have the space to print more money. Interest payments are projected to skyrocket to a 10th of the economy. Debt to GDP will triple in a generation.\n\n![](data/images/czata9w5-1798484452970-7kw9.jpg)\n\nHow do we fix this? All budget issues requires some sort of combination of tax increases and spending cuts. \n\n![](data/images/czata9w5-1798484464113-9eua.png)\n\n![](data/images/czata9w5-1798484480219-st68.png)\n\n![](data/images/czata9w5-1798486999543-0ncu.png){md}\n\n![](data/images/czata9w5-1798484516997-7wxn.jpg)\n\n![](data/images/czata9w5-1798484541462-glwy.png)",
       "sources": [],
       "images": [
         {
@@ -33,9 +33,6 @@
           "path": "data/images/czata9w5-1798484480219-st68.png"
         },
         {
-          "path": "data/images/czata9w5-1798484495255-7kyw.jpg"
-        },
-        {
           "path": "data/images/czata9w5-1798484516997-7wxn.jpg"
         },
         {
@@ -43,6 +40,9 @@
         },
         {
           "path": "data/images/czata9w5-1798486616084-28vc.webp"
+        },
+        {
+          "path": "data/images/czata9w5-1798486999543-0ncu.png"
         }
       ],
       "coverImage": null,

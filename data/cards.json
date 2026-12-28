@@ -34,42 +34,42 @@
         }
       ],
       "coverImage": null,
-      "baseCaption": "",
+      "baseCaption": "Can analyzing congressional speeches give us clues as to why we haven't solved poverty? Congress talks about redistribution more than ever. Yet the old strong correlation between words and actions is now broken. At the same time partisanship keeps growing.\n\n#equality #economy #economics #government #data",
       "platforms": {
         "tiktok": {
           "status": "not_started",
-          "caption": "",
+          "caption": "Can analyzing congressional speeches give us clues as to why we haven't solved poverty? Congress talks about redistribution more than ever. Yet the old strong correlation between words and actions is now broken. At the same time partisanship keeps growing.\n\n#equality #economy #economics #government #data",
           "link": ""
         },
         "instagram": {
-          "status": "not_started",
-          "caption": "",
-          "link": ""
+          "status": "posted",
+          "caption": "Can analyzing congressional speeches give us clues as to why we haven't solved poverty? Congress talks about redistribution more than ever. Yet the old strong correlation between words and actions is now broken. At the same time partisanship keeps growing.\n\n#equality #economy #economics #government #data",
+          "link": "https://www.instagram.com/reel/Dhd2I5ev67S/"
         },
         "facebook": {
           "status": "not_started",
-          "caption": "",
+          "caption": "Can analyzing congressional speeches give us clues as to why we haven't solved poverty? Congress talks about redistribution more than ever. Yet the old strong correlation between words and actions is now broken. At the same time partisanship keeps growing.\n\n#equality #economy #economics #government #data",
           "link": ""
         },
         "threads_fb": {
           "status": "not_started",
-          "caption": "",
+          "caption": "Can analyzing congressional speeches give us clues as to why we haven't solved poverty? Congress talks about redistribution more than ever. Yet the old strong correlation between words and actions is now broken. At the same time partisanship keeps growing.\n\n#equality #economy #economics #government #data",
           "link": ""
         },
         "x": {
           "status": "not_started",
-          "caption": "",
+          "caption": "Can analyzing congressional speeches give us clues as to why we haven't solved poverty? Congress talks about redistribution more than ever. Yet the old strong correlation between words and actions is now broken. At the same time partisanship keeps growing.",
           "link": ""
         },
         "youtube": {
           "status": "not_started",
-          "caption": "",
+          "caption": "Can analyzing congressional speeches give us clues as to why we haven't solved poverty? Congress talks about redistribution more than ever. Yet the old strong correlation between words and actions is now broken. At the same time partisanship keeps growing.\n\n#equality #economy #economics #government #data",
           "link": "",
           "title": ""
         },
         "bsky": {
           "status": "not_started",
-          "caption": "",
+          "caption": "Can analyzing congressional speeches give us clues as to why we haven't solved poverty? Congress talks about redistribution more than ever. Yet the old strong correlation between words and actions is now broken. At the same time partisanship keeps growing.",
           "link": ""
         },
         "substack": {
@@ -79,7 +79,13 @@
           "queuedAt": "2026-12-27T19:28:03.244Z"
         }
       },
-      "createdAt": "2026-12-27"
+      "createdAt": "2026-12-27",
+      "b2Video": {
+        "fileUrl": "https://f004.backblazeb2.com/file/Content-Pipeline-Videos/cgtst95r-1798405146311.mp4",
+        "fileName": "1000031863.mp4",
+        "fileSize": 74778841,
+        "uploadedAt": 1798405298692
+      }
     },
     {
       "id": "cp6ws61u",
@@ -2604,6 +2610,71 @@
         "path": "data/images/ciwg4e7t-cover-1788881280663-pn1b.jpg"
       },
       "subtitle": "Or was it Central Planning with Fuedal Characteristics?"
+    },
+    {
+      "id": "coduq5b0",
+      "title": "Why Are We Showering Money on Our Wealthiest Generation?",
+      "subtitle": "So asks the economist Jessica Riedl in the NYTimes.",
+      "tags": [
+        "Budget",
+        "Social Security",
+        "Economy",
+        "Economics",
+        "Equality",
+        "Children",
+        "Poverty"
+      ],
+      "stage": "capture",
+      "dead": false,
+      "script": "",
+      "sources": [],
+      "images": [],
+      "coverImage": null,
+      "baseCaption": "",
+      "platforms": {
+        "tiktok": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "instagram": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "facebook": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "threads_fb": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "x": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "youtube": {
+          "status": "not_started",
+          "caption": "",
+          "link": "",
+          "title": ""
+        },
+        "bsky": {
+          "status": "not_started",
+          "caption": "",
+          "link": ""
+        },
+        "substack": {
+          "status": "not_started",
+          "draft": "",
+          "link": ""
+        }
+      },
+      "createdAt": "2026-12-28"
     }
   ]
 }

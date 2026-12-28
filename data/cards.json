@@ -57,9 +57,9 @@
           "link": ""
         },
         "instagram": {
-          "status": "not_started",
+          "status": "posted",
           "caption": "Fed Gov spends 10 times as much on old people as it does investing in the next generation! Tolkien wrote \"Kings made tombs more splendid the houses of the living, and counted the old names of their descent dearer than the names of their sons.\" Solving social security requires both tax increases and benefit cuts \n#economy #economics #data",
-          "link": ""
+          "link": "https://www.instagram.com/reel/Dhgkzl5BHCB/"
         },
         "facebook": {
           "status": "not_started",
@@ -94,7 +94,13 @@
           "queuedAt": "2026-12-28T21:46:32.308Z"
         }
       },
-      "createdAt": "2026-12-28"
+      "createdAt": "2026-12-28",
+      "b2Video": {
+        "fileUrl": "https://f004.backblazeb2.com/file/Content-Pipeline-Videos/czata9w5-1798495918990.mp4",
+        "fileName": "1000031902.mp4",
+        "fileSize": 62169206,
+        "uploadedAt": 1798496874553
+      }
     },
     {
       "id": "cgtst95r",

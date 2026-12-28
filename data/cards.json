@@ -14,7 +14,7 @@
       ],
       "stage": "capture",
       "dead": false,
-      "script": "![](data/images/czata9w5-1798484426624-eodb.png)\n\n![](data/images/czata9w5-1798484444320-sb6a.jpg)\n\n![](data/images/czata9w5-1798484452970-7kw9.jpg)\n\n![](data/images/czata9w5-1798484464113-9eua.png)",
+      "script": "![](data/images/czata9w5-1798484426624-eodb.png)\n\n![](data/images/czata9w5-1798484444320-sb6a.jpg)\n\n![](data/images/czata9w5-1798484452970-7kw9.jpg)\n\n![](data/images/czata9w5-1798484464113-9eua.png)\n\n![](data/images/czata9w5-1798484480219-st68.png)\n\n![](data/images/czata9w5-1798484495255-7kyw.jpg)\n\n![](data/images/czata9w5-1798484516997-7wxn.jpg)\n\n![](data/images/czata9w5-1798484541462-glwy.png)",
       "sources": [],
       "images": [
         {
@@ -28,6 +28,18 @@
         },
         {
           "path": "data/images/czata9w5-1798484464113-9eua.png"
+        },
+        {
+          "path": "data/images/czata9w5-1798484480219-st68.png"
+        },
+        {
+          "path": "data/images/czata9w5-1798484495255-7kyw.jpg"
+        },
+        {
+          "path": "data/images/czata9w5-1798484516997-7wxn.jpg"
+        },
+        {
+          "path": "data/images/czata9w5-1798484541462-glwy.png"
         }
       ],
       "coverImage": null,

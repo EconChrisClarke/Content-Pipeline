@@ -14,9 +14,22 @@
       ],
       "stage": "capture",
       "dead": false,
-      "script": "",
+      "script": "![](data/images/czata9w5-1798484426624-eodb.png)\n\n![](data/images/czata9w5-1798484444320-sb6a.jpg)\n\n![](data/images/czata9w5-1798484452970-7kw9.jpg)\n\n![](data/images/czata9w5-1798484464113-9eua.png)",
       "sources": [],
-      "images": [],
+      "images": [
+        {
+          "path": "data/images/czata9w5-1798484426624-eodb.png"
+        },
+        {
+          "path": "data/images/czata9w5-1798484444320-sb6a.jpg"
+        },
+        {
+          "path": "data/images/czata9w5-1798484452970-7kw9.jpg"
+        },
+        {
+          "path": "data/images/czata9w5-1798484464113-9eua.png"
+        }
+      ],
       "coverImage": null,
       "baseCaption": "",
       "platforms": {
